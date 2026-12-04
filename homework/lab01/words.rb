@@ -1,8 +1,8 @@
-def self.word_stats(text)
+def word_stats(text)
   words = text.split
   total_words = words.size
   longest_word = words.max_by { |word| word.length }
-  unique_count = words.map(&:downcase).uniq.size
+  unique_count = words.map { |word| word.downcase }.uniq.size
 
   puts "Слів: #{total_words}, найдовше: #{longest_word}, унікальних: #{unique_count}"
 end

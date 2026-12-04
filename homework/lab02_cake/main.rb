@@ -1,6 +1,6 @@
 # 1. парсинг торта: визначаємо розміри та координати родзинок
 def parse_cake(cake_str)
-  rows = cake_str.strip.split("\n").map(&:strip)
+  rows = cake_str.strip.split("\n").map { |row| row.strip }
   height = rows.size
   width = rows.first.size
   
@@ -33,7 +33,9 @@ def cut_rect(r, c, h, w, target_area, raisins)
   # якщо рівно 1 родзинка і площа ідеальна = шматок сформовано
   return [[r, c, h, w]] if count == 1 && area == target_area
 
-# ГОРИЗОНТАЛЬНІ розрізи
+  # пробуємо різати торт: спочатку горизонтально, якщо не вийшло - вертикально
+
+  # ГОРИЗОНТАЛЬНІ розрізи
   (1...h).each do |h1|
     top = cut_rect(r, c, h1, w, target_area, raisins)
     next unless top
@@ -63,7 +65,7 @@ def solve_cake(cake_str)
   return [] unless pieces
 
   # перетворюємо знайдені координати у масив рядків торта
-  rows = cake_str.strip.split("\n").map(&:strip)
+  rows = cake_str.strip.split("\n").map { |row| row.strip }
   pieces.map do |pr, pc, ph, pw|
     (0...ph).map do |i|
       rows[pr + i][pc, pw]
