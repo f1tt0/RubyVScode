@@ -12,6 +12,7 @@ class RockPaperScissors
     "Папір"  => "Камінь"
   }.freeze
 
+  # конструктор: лічильники статистики
   def initialize
     @user_wins = 0
     @computer_wins = 0
@@ -19,6 +20,7 @@ class RockPaperScissors
     @rounds = 0
   end
 
+  # основний метод гри
   def play_game
     puts "Гра «Камінь, ножиці, папір»"
 
@@ -36,8 +38,8 @@ class RockPaperScissors
         next
       end
 
-      user = CHOICES[input.to_i - 1]
-      computer = CHOICES.sample
+      user = CHOICES[input.to_i - 1]  # -1, бо індекси з 0
+      computer = CHOICES.sample       # випадковий вибір
 
       puts user
       puts "Вибір комп'ютера: #{computer}"
@@ -52,13 +54,14 @@ class RockPaperScissors
 
   private
 
+  # визначає переможця раунду
   def play_round(user, computer)
     @rounds += 1
 
     if user == computer
       @draws += 1
       puts "Нічия!"
-    elsif BEATS[user] == computer
+    elsif BEATS[user] == computer  # вибір користувача б'є вибір комп'ютера
       @user_wins += 1
       puts "Ви перемогли!"
     else
@@ -67,6 +70,7 @@ class RockPaperScissors
     end
   end
 
+  # виводить статистику
   def show_stats
     puts "--- Статистика ---"
     puts "Перемоги користувача: #{@user_wins}"

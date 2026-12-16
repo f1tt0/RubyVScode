@@ -6,11 +6,13 @@ class GuessNumber
   MIN = 1
   MAX = 100
 
+  # конструктор: загадуємо число, обнуляємо спроби
   def initialize
     @secret = rand(MIN..MAX)
     @attempts = 0
   end
 
+  # основний метод гри
   def play_game
     puts "Гра «Вгадай число»"
     puts "Я загадав число від #{MIN} до #{MAX}. Спробуй вгадати!"
@@ -18,9 +20,10 @@ class GuessNumber
     loop do
       print "Твоє припущення: "
       input = gets
-      break puts("\nГру завершено.") if input.nil?
+      break puts("\nГру завершено.") if input.nil?  # кінець вводу -> вихід
 
       input = input.strip
+      # перевірка: тільки цифри і число в межах 1..100
       unless input.match?(/\A\d+\z/) && input.to_i.between?(MIN, MAX)
         puts "Введи ціле число від #{MIN} до #{MAX}."
         next

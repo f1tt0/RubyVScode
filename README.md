@@ -17,11 +17,11 @@
 | № | Назва роботи | Статус | Посилання |
 |---|---|---|---|
 | 1 | Основи Ruby | ✅ Виконано | [lab01](./homework/lab01) |
-| 2 | Умовні конструкції та цикли | ✅ Виконано | [lab02_cake](./homework/lab02_cake) |
+| 2 | Умовні конструкції та цикли | ✅ Виконано | [lab02](./homework/lab02) |
 | 3 | Гра «Судоку» | ✅ Виконано | [lab03](./homework/lab03) |
 | 4 | Гра «Морський бій» | ✅ Виконано | [lab04](./homework/lab04) |
-| 5 |  | 🚧 **У процесі** | — |
-| 6 |  | ⬜ Не розпочато | — |
+| 5 | ExpenseTracker: облік витрат | ✅ Виконано | [lab05](./homework/lab05) |
+| 6 | Аналіз успішності студентів (CSV) | ✅ Виконано | [lab06](./homework/lab06) |
 
 ### Позначення статусів
 
@@ -35,29 +35,61 @@
 ```text
 RubyVScode/
 ├── README.md
-└── homework/
-    ├── lab01/
-    │   ├── words.rb
-    │   ├── guess_number.rb
-    │   └── game_rock_paper_scissors.rb
-    ├── lab02_cake/
-    │   └── main.rb
-    ├── lab03/
-    │   └── main.rb
-    └── lab04/
-        ├── main.rb
-        └── lib/
-            ├── board.rb
-            ├── computer_player.rb
-            ├── coordinates.rb
-            ├── errors.rb
-            ├── game.rb
-            ├── menu.rb
-            ├── ship.rb
-            └── statistics.rb
+├── homework/
+│   ├── lab01/
+│   │   ├── words.rb
+│   │   ├── guess_number.rb
+│   │   └── game_rock_paper_scissors.rb
+│   ├── lab02/
+│   │   └── main.rb
+│   ├── lab03/
+│   │   └── main.rb
+│   ├── lab04/
+│   │   ├── main.rb
+│   │   └── lib/
+│   │       ├── board.rb
+│   │       ├── computer_player.rb
+│   │       ├── coordinates.rb
+│   │       ├── errors.rb
+│   │       ├── game.rb
+│   │       ├── menu.rb
+│   │       ├── ship.rb
+│   │       └── statistics.rb
+│   ├── lab05/
+│   │   ├── main.rb
+│   │   ├── data/
+│   │   │   ├── import_example.json
+│   │   │   └── import_with_errors.json
+│   │   └── lib/
+│   │       ├── errors.rb
+│   │       ├── expense.rb
+│   │       ├── json_file.rb
+│   │       ├── menu.rb
+│   │       └── tracker.rb
+│   └── lab06/
+│       ├── main.rb
+│       ├── data/
+│       │   ├── grades.csv
+│       │   └── grades_with_errors.csv
+│       └── lib/
+│           ├── errors.rb
+│           ├── grade_file.rb
+│           ├── grade_record.rb
+│           ├── gradebook.rb
+│           ├── menu.rb
+│           └── report.rb
+└── kr(variant3)/
+    ├── readme.md
+    ├── main.rb
+    ├── data/
+    │   └── products.json
+    └── lib/
+        └── inventory.rb
 ```
 
 Кожна лабораторна робота знаходиться в окремій директорії всередині `homework/`.
+
+Контрольна робота (варіант 3) знаходиться в директорії `kr(variant3)/`, її опис і команди запуску — у `kr(variant3)/readme.md`.
 
 ## 🚀 Як запустити програму
 
@@ -72,9 +104,11 @@ ruby --version
 | № | Команди |
 |---|---|
 | 1 | `cd homework/lab01`<br>`ruby words.rb`<br>`ruby guess_number.rb`<br>`ruby game_rock_paper_scissors.rb` |
-| 2 | `cd homework/lab02_cake`<br>`ruby main.rb` |
+| 2 | `cd homework/lab02`<br>`ruby main.rb` |
 | 3 | `cd homework/lab03`<br>`ruby main.rb` |
 | 4 | `cd homework/lab04`<br>`ruby main.rb` |
+| 5 | `cd homework/lab05`<br>`ruby main.rb` |
+| 6 | `cd homework/lab06`<br>`ruby main.rb`<br>`ruby main.rb data/grades_with_errors.csv` |
 
 
 ## 📚 Опис лабораторних робіт
@@ -91,11 +125,12 @@ ruby --version
 - підраховує кількість унікальних слів (без урахування регістру).
 
 ```ruby
+# Статистика слів: кількість, найдовше, унікальні
 def word_stats(text)
-  words = text.split
+  words = text.split                                           # рядок -> масив слів
   total_words = words.size
-  longest_word = words.max_by { |word| word.length }
-  unique_count = words.map { |word| word.downcase }.uniq.size
+  longest_word = words.max_by { |word| word.length }           # слово з найбільшою довжиною
+  unique_count = words.map { |word| word.downcase }.uniq.size  # без урахування регістру
 
   puts "Слів: #{total_words}, найдовше: #{longest_word}, унікальних: #{unique_count}"
 end
@@ -127,11 +162,13 @@ class GuessNumber
   MIN = 1
   MAX = 100
 
+  # конструктор: загадуємо число, обнуляємо спроби
   def initialize
     @secret = rand(MIN..MAX)
     @attempts = 0
   end
 
+  # основний метод гри
   def play_game
     puts "Гра «Вгадай число»"
     puts "Я загадав число від #{MIN} до #{MAX}. Спробуй вгадати!"
@@ -139,9 +176,10 @@ class GuessNumber
     loop do
       print "Твоє припущення: "
       input = gets
-      break puts("\nГру завершено.") if input.nil?
+      break puts("\nГру завершено.") if input.nil?  # кінець вводу -> вихід
 
       input = input.strip
+      # перевірка: тільки цифри і число в межах 1..100
       unless input.match?(/\A\d+\z/) && input.to_i.between?(MIN, MAX)
         puts "Введи ціле число від #{MIN} до #{MAX}."
         next
@@ -190,6 +228,7 @@ class RockPaperScissors
     "Папір"  => "Камінь"
   }.freeze
 
+  # конструктор: лічильники статистики
   def initialize
     @user_wins = 0
     @computer_wins = 0
@@ -197,6 +236,7 @@ class RockPaperScissors
     @rounds = 0
   end
 
+  # основний метод гри
   def play_game
     puts "Гра «Камінь, ножиці, папір»"
 
@@ -214,8 +254,8 @@ class RockPaperScissors
         next
       end
 
-      user = CHOICES[input.to_i - 1]
-      computer = CHOICES.sample
+      user = CHOICES[input.to_i - 1]  # -1, бо індекси з 0
+      computer = CHOICES.sample       # випадковий вибір
 
       puts user
       puts "Вибір комп'ютера: #{computer}"
@@ -230,13 +270,14 @@ class RockPaperScissors
 
   private
 
+  # визначає переможця раунду
   def play_round(user, computer)
     @rounds += 1
 
     if user == computer
       @draws += 1
       puts "Нічия!"
-    elsif BEATS[user] == computer
+    elsif BEATS[user] == computer  # вибір користувача б'є вибір комп'ютера
       @user_wins += 1
       puts "Ви перемогли!"
     else
@@ -245,6 +286,7 @@ class RockPaperScissors
     end
   end
 
+  # виводить статистику
   def show_stats
     puts "--- Статистика ---"
     puts "Перемоги користувача: #{@user_wins}"
@@ -273,7 +315,7 @@ ruby game_rock_paper_scissors.rb
 ### Завдання
 Реалізувати алгоритм розбиття прямокутного «торта» на рівні за площею шматочки таким чином, щоб кожен шматочок містив рівно одну родзинку (`o` або `о`).
 
-### Реалізація (`homework/lab02_cake/main.rb`)
+### Реалізація (`homework/lab02/main.rb`)
 
 ```ruby
 # 1. парсинг торта: визначаємо розміри та координати родзинок
@@ -281,14 +323,14 @@ def parse_cake(cake_str)
   rows = cake_str.strip.split("\n").map { |row| row.strip }
   height = rows.size
   width = rows.first.size
-  
+
   raisins = []
   rows.each_with_index do |row, r|
     row.chars.each_with_index do |char, c|
       raisins << [r, c] if char == 'o' || char == 'о'
     end
   end
-  
+
   { height: height, width: width, raisins: raisins, n: raisins.size }
 end
 
@@ -338,7 +380,7 @@ end
 def solve_cake(cake_str)
   data = parse_cake(cake_str)
   target_area = (data[:height] * data[:width]) / data[:n]
-  
+
   pieces = cut_rect(0, 0, data[:height], data[:width], target_area, data[:raisins])
   return [] unless pieces
 
@@ -362,6 +404,18 @@ cake = "
 p solve_cake(cake)
 ```
 
+**Результат:**
+```text
+[[".о......"], ["......о."], ["....о..."], ["..о....."]]
+```
+
+### Запуск
+
+```bash
+cd homework/lab02
+ruby main.rb
+```
+
 ---
 
 ## Лабораторна робота №3: Гра «Судоку»
@@ -377,6 +431,7 @@ p solve_cake(cake)
 - перемога — правильно заповнене все поле.
 
 Програма:
+- при кожному запуску генерує нове випадкове поле;
 - виводить поле в консоль (`.` — порожня клітинка);
 - дозволяє вибрати рядок, стовпець і число;
 - перевіряє хід за правилами гри та забороняє змінювати початкові числа;
@@ -385,6 +440,8 @@ p solve_cake(cake)
 - дозволяє достроково завершити гру.
 
 Поле зберігається у двовимірному масиві, логіка розділена на окремі методи. Сторонні бібліотеки не використовуються.
+
+Генерація поля: програма заповнює клітинки по черзі випадковими числами, які не порушують правил (для перевірки використовуються ті самі методи `in_row?`, `in_col?`, `in_block?`). Якщо для якоїсь клітинки не лишилося жодного допустимого числа, заповнення починається спочатку. Після цього `EMPTY_CELLS` (8) випадкових клітинок очищаються. Поле завжди має розв'язок, бо отримане з правильно заповненої сітки; перемога зараховується за будь-яке заповнення без порушень правил.
 
 Додатково реалізовано:
 - скасування останнього ходу;
@@ -407,26 +464,13 @@ p solve_cake(cake)
 # Гра «Судоку» 4x4
 # Поле 4x4 поділене на чотири блоки 2x2.
 # Порожня клітинка позначається нулем, на екрані виводиться як "."
+# Кожна гра починається з нового випадкового поля.
 
 SIZE = 4
 BLOCK = 2
+EMPTY_CELLS = 8 # скільки клітинок залишити порожніми для гравця
 
-# Початкове поле (0 - порожня клітинка)
-START_BOARD = [
-  [1, 0, 0, 4],
-  [0, 4, 1, 0],
-  [2, 0, 0, 3],
-  [0, 3, 2, 0]
-]
-
-# Правильний розв'язок (для перевірки, що поле задане коректно)
-# 1 2 | 3 4
-# 3 4 | 1 2
-# ----+----
-# 2 1 | 4 3
-# 4 3 | 2 1
-
-# 1. Створює копію поля, щоб не змінювати START_BOARD
+# 1. Створює копію поля, щоб не змінювати початкове поле
 def copy_board(board)
   board.map { |row| row.dup }
 end
@@ -451,8 +495,8 @@ def print_board(board)
 end
 
 # 3. Чи є клітинка початковою (її змінювати не можна)
-def fixed_cell?(row, col)
-  START_BOARD[row][col] != 0
+def fixed_cell?(start_board, row, col)
+  start_board[row][col] != 0
 end
 
 # 4. Чи є число в рядку (крім самої клітинки)
@@ -485,9 +529,66 @@ def in_block?(board, row, col, num)
   false
 end
 
-# 7. Перевіряє хід. Повертає текст помилки або nil, якщо хід правильний
-def check_move(board, row, col, num)
-  return "Цю клітинку змінювати не можна - це початкове число." if fixed_cell?(row, col)
+# 7. Повертає числа, які можна поставити в клітинку за правилами
+def allowed_numbers(board, row, col)
+  (1..SIZE).select do |num|
+    !in_row?(board, row, col, num) &&
+      !in_col?(board, row, col, num) &&
+      !in_block?(board, row, col, num)
+  end
+end
+
+# 8. Один раз пробує заповнити все поле випадковими числами.
+# Іде по клітинках зліва направо, зверху вниз і в кожну ставить
+# випадкове число з тих, що підходять за правилами.
+# Якщо для клітинки не лишилось жодного числа - повертає nil (глухий кут).
+def try_fill_board
+  board = Array.new(SIZE) { Array.new(SIZE, 0) }
+
+  (0...SIZE).each do |r|
+    (0...SIZE).each do |c|
+      options = allowed_numbers(board, r, c)
+      return nil if options.empty?
+
+      board[r][c] = options.sample
+    end
+  end
+  board
+end
+
+# 9. Генерує повністю заповнене правильне поле.
+# Повторює спроби, доки одна не вдасться.
+def generate_solution
+  loop do
+    board = try_fill_board
+    return board if board
+  end
+end
+
+# 10. Робить EMPTY_CELLS випадкових клітинок порожніми
+def remove_cells(board)
+  cells = []
+  (0...SIZE).each do |r|
+    (0...SIZE).each do |c|
+      cells << [r, c]
+    end
+  end
+
+  cells.shuffle.first(EMPTY_CELLS).each do |r, c|
+    board[r][c] = 0
+  end
+end
+
+# 11. Створює нове випадкове поле для гри
+def generate_board
+  board = generate_solution
+  remove_cells(board)
+  board
+end
+
+# 12. Перевіряє хід. Повертає текст помилки або nil, якщо хід правильний
+def check_move(start_board, board, row, col, num)
+  return "Цю клітинку змінювати не можна - це початкове число." if fixed_cell?(start_board, row, col)
   return nil if num == 0 # 0 - очистити клітинку
   return "Число #{num} вже є в рядку #{row + 1}." if in_row?(board, row, col, num)
   return "Число #{num} вже є в стовпці #{col + 1}." if in_col?(board, row, col, num)
@@ -496,7 +597,7 @@ def check_move(board, row, col, num)
   nil
 end
 
-# 8. Перевіряє перемогу: усі клітинки заповнені і правила не порушені
+# 13. Перевіряє перемогу: усі клітинки заповнені і правила не порушені
 def win?(board)
   (0...SIZE).each do |r|
     (0...SIZE).each do |c|
@@ -510,7 +611,7 @@ def win?(board)
   true
 end
 
-# 9. Розбирає введений рядок "рядок стовпець число".
+# 14. Розбирає введений рядок "рядок стовпець число".
 # Повертає [row, col, num] (індекси з нуля) або nil, якщо введення некоректне
 def parse_input(input)
   parts = input.split
@@ -531,7 +632,7 @@ def parse_input(input)
   [row - 1, col - 1, num]
 end
 
-# 10. Виводить підказку з командами
+# 15. Виводить підказку з командами
 def print_help
   puts "Команди:"
   puts "  рядок стовпець число  - зробити хід, наприклад: 1 2 3"
@@ -541,12 +642,12 @@ def print_help
   puts "  q                     - завершити гру"
 end
 
-# 11. Виводить статистику
+# 16. Виводить статистику
 def print_stats(moves, errors)
   puts "Ходів: #{moves}, помилок: #{errors}"
 end
 
-# 12. Скасовує останній хід
+# 17. Скасовує останній хід
 def undo_move(board, history)
   if history.empty?
     puts "Немає ходів для скасування."
@@ -558,9 +659,10 @@ def undo_move(board, history)
   puts "Останній хід скасовано."
 end
 
-# 13. Головний цикл гри
+# 18. Головний цикл гри
 def play
-  board = copy_board(START_BOARD)
+  start_board = generate_board # нове випадкове поле
+  board = copy_board(start_board)
   history = [] # тут зберігаємо [рядок, стовпець, старе значення]
   moves = 0
   errors = 0
@@ -602,7 +704,7 @@ def play
     end
 
     row, col, num = move
-    error = check_move(board, row, col, num)
+    error = check_move(start_board, board, row, col, num)
     if error
       puts "Помилка: #{error}"
       errors += 1
@@ -629,22 +731,24 @@ play
 ```text
     1 2   3 4
   +-----+-----+
-1 | 1 . | . 4 |
-2 | . 4 | 1 . |
+1 | 1 . | . . |
+2 | 4 . | 1 3 |
   +-----+-----+
-3 | 2 . | . 3 |
-4 | . 3 | 2 . |
+3 | 3 . | 4 . |
+4 | 2 . | . 1 |
   +-----+-----+
 
 Ваш хід: 1 1 2
 Помилка: Цю клітинку змінювати не можна - це початкове число.
-Ваш хід: 1 2 3
-Помилка: Число 3 вже є в стовпці 2.
+Ваш хід: 1 2 1
+Помилка: Число 1 вже є в рядку 1.
+Ваш хід: 1 3 3
+Помилка: Число 3 вже є в цьому блоці 2x2.
 Ваш хід: abc
 Помилка: некоректне введення. Введіть три числа: рядок (1-4), стовпець (1-4), число (0-4).
 ...
 Вітаємо! Ви правильно заповнили поле!
-Ходів: 9, помилок: 4
+Ходів: 8, помилок: 4
 ```
 
 ### Запуск
@@ -1221,4 +1325,2028 @@ ruby main.rb
 
 ---
 
-**Останнє оновлення:** 04.12.2026
+## Лабораторна робота №5: ExpenseTracker — облік витрат
+
+### Завдання
+Розробити консольну програму ExpenseTracker, яка веде облік витрат, імпортує записи з JSON-файлів і показує статистику. Програма має коректно реагувати на помилки користувача й некоректні дані та не втрачати вже наявні записи.
+
+Меню програми:
+- додавання витрати;
+- перегляд усіх витрат;
+- фільтрація за категорією та періодом;
+- видалення витрати за ідентифікатором із підтвердженням;
+- статистика;
+- імпорт витрат із JSON-файла;
+- завершення роботи.
+
+Поля запису:
+
+| Поле | Вимоги |
+|---|---|
+| `id` | унікальний додатний цілий ідентифікатор |
+| `date` | реальна календарна дата у форматі `YYYY-MM-DD` |
+| `amount_in_kopecks` | додатне ціле число копійок |
+| `category` | одна з категорій: `food`, `transport`, `study`, `entertainment`, `other` |
+| `description` | непорожній текст до 200 символів після видалення крайніх пробілів |
+
+Суму вводять цілим числом копійок, а в таблицях вона показується в гривнях: `12550` → `125.50`.
+
+### Структура програми
+
+| Файл | Призначення |
+|---|---|
+| `main.rb` | точка входу: завантажує дані, запускає меню; лише тут `warn` і `exit` з кодом помилки |
+| `lib/errors.rb` | власні класи помилок: `Error` і нащадки `FileError`, `MissingFileError`, `DataError`, `ValidationError` |
+| `lib/expense.rb` | клас `Expense`: одна витрата і перевірка кожного поля |
+| `lib/json_file.rb` | модуль `JsonFile`: читання масиву з JSON-файла і безпечний запис |
+| `lib/tracker.rb` | клас `Tracker`: список витрат, додавання, видалення, імпорт, фільтри, статистика |
+| `lib/menu.rb` | клас `Menu`: діалог з користувачем, таблиці, перевірка введення |
+| `data/import_example.json` | приклад коректного файла для імпорту |
+| `data/import_with_errors.json` | приклад файла з помилками (імпорт має відмовити) |
+| `data/expenses.json` | файл з витратами, створюється під час роботи (у `.gitignore`) |
+
+### Як виконано вимоги
+
+**Перевірка даних.** Усі правила для полів записані в одному місці — у методах `Expense.check_id`, `check_date`, `check_amount`, `check_category`, `check_description`. Їх використовують і завантаження файла, і імпорт, і меню під час ручного введення.
+- Дата перевіряється у два кроки: регулярний вираз `\A\d{4}-\d{2}-\d{2}\z` перевіряє формат, `Date.valid_date?` — що така дата існує (`2026-02-30` не пройде).
+- Сума з JSON має бути саме `Integer`: `"5000"` (рядок) і `125.5` (дробове) відхиляються. Під час введення використовується `Integer(text, 10)`, а не `to_i`, бо `"12abc".to_i` дає `12`, а `Integer` викидає `ArgumentError`.
+- Опис зберігається вже без крайніх пробілів.
+
+**Ідентифікатори.** Новий `id` = найбільший наявний + 1 (а не «кількість + 1», бо після видалення кількість зменшується). Під час імпорту `id` з файла не використовуються: програма видає нові, тому конфліктів з наявними записами немає.
+
+**Файл даних при запуску:**
+- файла немає — робота починається з порожнього списку;
+- у файлі `[]` — коректний порожній список;
+- файл порожній, пошкоджений JSON, не масив, некоректний запис або повторюваний `id` — `DataError`: повідомлення «Помилка даних», код виходу `2`, файл не перезаписується;
+- файл не вдалося прочитати (немає прав, на місці файла папка) — `FileError`: повідомлення «Помилка читання», код виходу `3`.
+
+**Збереження змін.** Файл записується після кожного успішного додавання, видалення та імпорту.
+- Спочатку дані пишуться в тимчасовий файл `expenses.json.tmp`, потім він перейменовується (`File.rename`). Якщо запис зламається посередині, старий файл залишиться цілим.
+- `Tracker#save_changes` спершу записує файл і лише після успіху замінює список у пам'яті. Якщо записати не вдалося, список у пам'яті залишається попереднім, а користувач бачить повідомлення «Витрату НЕ додано» замість повідомлення про успіх.
+
+**Імпорт** працює за правилом «все або нічого»: якщо хоч один запис некоректний, не додається жоден, а програма показує список усіх проблем з номерами записів. Відсутній файл, порожній файл, пошкоджений JSON і порожній масив теж дають зрозуміле повідомлення, наявні записи не змінюються.
+
+**Перегляд і статистика.**
+- Таблиці відсортовані за датою, для однакових дат — за `id` (`sort_by { |e| [e.date, e.id] }`).
+- Статистика: загальна сума, сума за кожною категорією (зокрема нульові), найбільша витрата (якщо таких кілька — показуються всі), сума за період включно з обома датами.
+- Початкова дата періоду не може бути пізнішою за кінцеву — тоді програма просить ввести період ще раз.
+- Для порожнього результату фільтра чи періоду виводиться повідомлення і сума `0.00 грн`.
+
+**Власні помилки.** Усі помилки програми наслідуються від `ExpenseTracker::Error < StandardError` і розрізняються за класом, а не за текстом повідомлення:
+- `FileError` — файл не вдалося прочитати або записати (`MissingFileError` — файла немає);
+- `DataError` — файл прочитано, але вміст некоректний;
+- `ValidationError` — некоректне значення одного поля.
+
+Код у `lib/` лише повертає дані або викидає винятки: низькорівневі `Errno::*` і `JSON::ParserError` перетворюються на власні класи. Повідомлення про помилку запуску і `exit` робить тільки `main.rb`, а помилки пишуться через `warn` у stderr. Під час роботи меню перехоплює `FileError` і `DataError`, показує зрозуміле повідомлення і повертається в меню.
+
+**Шляхи.** Файл даних шукається відносно самої програми (`File.expand_path('data/expenses.json', __dir__)`), тому її можна запускати з будь-якої папки. Шлях для імпорту вводиться відносно папки, з якої запущено програму, а в повідомленнях показується повний шлях.
+
+**Помилки введення.** Неправильний пункт меню — повідомлення, і меню показується знову. Некоректне значення поля — повідомлення, і програма питає це поле ще раз. Порожній рядок скасовує поточну дію й повертає в меню. `Ctrl+C` і кінець введення не завершують програму аварійно.
+
+### Реалізація
+
+#### Точка входу (`homework/lab05/main.rb`)
+
+```ruby
+# ExpenseTracker - облік витрат з імпортом з JSON і статистикою
+# Запуск: ruby main.rb
+#
+# Код у lib/ лише повертає дані або викидає винятки.
+# Повідомлення про помилку запуску і exit робить тільки цей файл.
+# Коди завершення: 0 - успіх, 2 - некоректні дані у файлі, 3 - файл не вдалося прочитати.
+
+require_relative 'lib/tracker'
+require_relative 'lib/menu'
+
+# Файл даних лежить поруч із програмою, незалежно від того, з якої папки її запустили
+DATA_FILE = File.expand_path('data/expenses.json', __dir__)
+
+begin
+  tracker = ExpenseTracker::Tracker.new(DATA_FILE)
+rescue ExpenseTracker::DataError => e
+  # Порожній, пошкоджений файл або некоректні записи: не перезаписуємо його, а завершуємо роботу
+  warn "Помилка даних: #{e.message}"
+  warn 'Файл не змінено. Виправте його або перенесіть в інше місце і запустіть програму знову.'
+  exit 2
+rescue ExpenseTracker::FileError => e
+  warn "Помилка читання: #{e.message}"
+  exit 3
+end
+
+begin
+  ExpenseTracker::Menu.new(tracker).run
+rescue Interrupt
+  # Ctrl+C не повинен "ламати" програму. Усі зміни вже збережено після кожної дії
+  puts
+  puts 'Програму перервано. До побачення!'
+end
+```
+
+#### Власні помилки (`homework/lab05/lib/errors.rb`)
+
+```ruby
+# Власні класи помилок програми
+module ExpenseTracker
+  # Базова помилка програми. Наслідуємось від StandardError, а не від Exception
+  class Error < StandardError; end
+
+  # Не вдалося прочитати або записати файл (немає прав, це папка, диск...)
+  class FileError < Error; end
+
+  # Файла немає. Окремий випадок FileError, бо для файла даних
+  # відсутність - не помилка, а просто перший запуск
+  class MissingFileError < FileError; end
+
+  # Файл прочитано, але вміст неправильний: порожній, битий JSON,
+  # не масив, некоректні записи, повторювані id
+  class DataError < Error; end
+
+  # Некоректне значення одного поля: погана дата, сума, категорія, опис...
+  class ValidationError < Error; end
+
+  # Користувач скасував дію (ввів порожній рядок). Це не помилка, а сигнал меню,
+  # тому клас не наслідується від Error
+  class InputCancelled < StandardError; end
+end
+```
+
+#### Витрата (`homework/lab05/lib/expense.rb`)
+
+```ruby
+require 'date'
+require_relative 'errors'
+
+module ExpenseTracker
+  # Одна витрата.
+  # Поля можна лише читати (attr_reader): змінити запис після створення не можна,
+  # тому некоректний стан у ньому з'явитися не може - усе перевіряється в initialize.
+  class Expense
+    CATEGORIES = %w[food transport study entertainment other].freeze
+    MAX_DESCRIPTION_LENGTH = 200
+    FIELDS = %w[id date amount_in_kopecks category description].freeze
+
+    # Формат YYYY-MM-DD. \A і \z - початок і кінець всього значення
+    DATE_FORMAT = /\A(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\z/
+
+    attr_reader :id, :date, :amount_in_kopecks, :category, :description
+
+    def initialize(id:, date:, amount_in_kopecks:, category:, description:)
+      @id = Expense.check_id(id)
+      @date = Expense.check_date(date)
+      @amount_in_kopecks = Expense.check_amount(amount_in_kopecks)
+      @category = Expense.check_category(category)
+      @description = Expense.check_description(description)
+    end
+
+    # Створює витрату з хеша, прочитаного з JSON (ключі в JSON - рядки, не символи).
+    # new_id використовується під час імпорту: тоді id з файла не потрібен,
+    # бо програма видає власний.
+    def self.from_hash(record, new_id = nil)
+      raise ValidationError, "запис має бути об'єктом JSON {...}" unless record.is_a?(Hash)
+
+      FIELDS.each do |field|
+        next if field == 'id' && new_id
+
+        raise ValidationError, "немає поля '#{field}'" unless record.key?(field)
+      end
+
+      Expense.new(
+        id: new_id || record['id'],
+        date: record['date'],
+        amount_in_kopecks: record['amount_in_kopecks'],
+        category: record['category'],
+        description: record['description']
+      )
+    end
+
+    # Хеш для збереження в JSON
+    def to_h
+      {
+        'id' => @id,
+        'date' => @date,
+        'amount_in_kopecks' => @amount_in_kopecks,
+        'category' => @category,
+        'description' => @description
+      }
+    end
+
+    # --- Перевірки окремих полів ---
+    # Кожна повертає коректне значення або викидає ValidationError.
+    # Їх використовує і initialize, і меню (щоб перевіряти введення користувача).
+    # value.inspect показує значення так, як воно записане в коді: "5" і 5 видно по-різному.
+
+    def self.check_id(value)
+      unless value.is_a?(Integer) && value.positive?
+        raise ValidationError, "id має бути додатним цілим числом (отримано: #{value.inspect})"
+      end
+
+      value
+    end
+
+    def self.check_date(value)
+      match = value.is_a?(String) && DATE_FORMAT.match(value)
+
+      unless match
+        raise ValidationError, "дата має бути у форматі YYYY-MM-DD (отримано: #{value.inspect})"
+      end
+
+      # Формат правильний, але чи існує така дата? 2026-02-30 - ні.
+      unless Date.valid_date?(match[:year].to_i, match[:month].to_i, match[:day].to_i)
+        raise ValidationError, "дати #{value} не існує в календарі"
+      end
+
+      value
+    end
+
+    def self.check_amount(value)
+      # Float (125.5) і рядок ("12550") не приймаємо - лише ціле число копійок
+      unless value.is_a?(Integer) && value.positive?
+        raise ValidationError,
+              "сума має бути додатним цілим числом копійок (отримано: #{value.inspect})"
+      end
+
+      value
+    end
+
+    def self.check_category(value)
+      unless CATEGORIES.include?(value)
+        raise ValidationError,
+              "категорія має бути однією з: #{CATEGORIES.join(', ')} (отримано: #{value.inspect})"
+      end
+
+      value
+    end
+
+    def self.check_description(value)
+      raise ValidationError, 'опис має бути текстом' unless value.is_a?(String)
+      raise ValidationError, 'опис містить некоректні символи' unless value.valid_encoding?
+
+      text = value.strip
+      raise ValidationError, 'опис не може бути порожнім' if text.empty?
+
+      if text.length > MAX_DESCRIPTION_LENGTH
+        raise ValidationError,
+              "опис задовгий: #{text.length} символів, максимум #{MAX_DESCRIPTION_LENGTH}"
+      end
+
+      text
+    end
+  end
+end
+```
+
+#### Робота з JSON-файлами (`homework/lab05/lib/json_file.rb`)
+
+```ruby
+require 'json'
+require 'fileutils'
+require_relative 'errors'
+
+module ExpenseTracker
+  # Читання та запис JSON-файлів з масивом записів.
+  # Тут лише робота з файлом і форматом JSON; чи правильні самі записи - перевіряє Expense.
+  module JsonFile
+    # Повертає масив з файла.
+    # Не вдалося прочитати - FileError (MissingFileError, якщо файла немає),
+    # прочитали, але вміст не масив JSON - DataError
+    def self.read_array(path)
+      begin
+        # "bom|utf-8" - якщо файл збережено в Блокноті з BOM, Ruby його прибере
+        text = File.read(path, encoding: 'bom|utf-8')
+      rescue Errno::ENOENT
+        raise MissingFileError, "файл '#{path}' не знайдено"
+      rescue SystemCallError, IOError => e
+        raise FileError, "не вдалося прочитати файл '#{path}': #{e.message}"
+      end
+
+      raise DataError, "файл '#{path}' не в кодуванні UTF-8" unless text.valid_encoding?
+      raise DataError, "файл '#{path}' порожній (це не JSON)" if text.strip.empty?
+
+      begin
+        data = JSON.parse(text)
+      rescue JSON::ParserError => e
+        raise DataError, "файл '#{path}' містить пошкоджений JSON: #{e.message}"
+      end
+
+      # Синтаксично правильний JSON - ще не правильні дані: {} або 5 нам не підходять
+      unless data.is_a?(Array)
+        raise DataError, "у файлі '#{path}' має бути масив записів [...]"
+      end
+
+      data
+    end
+
+    # Записує масив у файл.
+    # File.write спершу очищає файл, тому пишемо в тимчасовий файл, а потім
+    # перейменовуємо його. Якщо запис зламається посередині - старий файл залишиться цілим.
+    def self.write_array(path, data)
+      FileUtils.mkdir_p(File.dirname(path))
+      temp_path = "#{path}.tmp"
+      File.write(temp_path, JSON.pretty_generate(data))
+      File.rename(temp_path, path)
+    rescue SystemCallError, IOError => e
+      raise FileError, "не вдалося зберегти файл '#{path}': #{e.message}"
+    end
+  end
+end
+```
+
+#### Список витрат (`homework/lab05/lib/tracker.rb`)
+
+```ruby
+require_relative 'expense'
+require_relative 'json_file'
+require_relative 'errors'
+
+module ExpenseTracker
+  # Список витрат: додавання, видалення, імпорт, фільтри, статистика.
+  # Кожна зміна одразу зберігається у файл. Якщо зберегти не вдалося -
+  # список у пам'яті повертається до попереднього стану.
+  class Tracker
+    attr_reader :file_path
+
+    def initialize(file_path)
+      @file_path = file_path
+      @new_file = false
+      @expenses = load_expenses
+    end
+
+    # Чи файла даних ще не було (перший запуск)
+    def new_file?
+      @new_file
+    end
+
+    def count
+      @expenses.size
+    end
+
+    def empty?
+      @expenses.empty?
+    end
+
+    # Усі витрати за датою, а для однакових дат - за id
+    def all
+      sorted(@expenses)
+    end
+
+    def find(id)
+      @expenses.find { |expense| expense.id == id }
+    end
+
+    # Додає витрату з новим id і зберігає файл. Повертає створену витрату
+    def add(date:, amount_in_kopecks:, category:, description:)
+      expense = Expense.new(
+        id: next_id,
+        date: date,
+        amount_in_kopecks: amount_in_kopecks,
+        category: category,
+        description: description
+      )
+
+      save_changes(@expenses + [expense])
+      expense
+    end
+
+    # Видаляє витрату за id і зберігає файл. Повертає видалену витрату або nil
+    def delete(id)
+      expense = find(id)
+      return nil if expense.nil?
+
+      save_changes(@expenses.select { |item| item.id != id })
+      expense
+    end
+
+    # Імпортує записи з JSON-файла. Повертає масив доданих витрат.
+    # Правило "все або нічого": якщо хоч один запис некоректний, не додаємо жодного.
+    # id з файла імпорту не використовуються - програма видає нові, починаючи з next_id,
+    # тому вони не конфліктують з наявними.
+    def import(path)
+      records = JsonFile.read_array(path)
+      raise DataError, 'у файлі немає жодного запису' if records.empty?
+
+      imported = []
+      errors = []
+      id = next_id
+
+      records.each_with_index do |record, index|
+        begin
+          imported << Expense.from_hash(record, id)
+          id += 1
+        rescue ValidationError => e
+          errors << "запис №#{index + 1}: #{e.message}"
+        end
+      end
+
+      raise DataError, errors.join("\n") unless errors.empty?
+
+      save_changes(@expenses + imported)
+      imported
+    end
+
+    # Фільтр: category - одна категорія, from/to - період включно з обома датами.
+    # nil означає "без обмеження".
+    def filter(category: nil, from: nil, to: nil)
+      result = @expenses
+      result = result.select { |expense| expense.category == category } if category
+      # Дати у форматі YYYY-MM-DD можна порівнювати як рядки:
+      # "2026-01-15" < "2026-02-01", бо рік, місяць і день мають фіксовану довжину
+      result = result.select { |expense| expense.date >= from } if from
+      result = result.select { |expense| expense.date <= to } if to
+      sorted(result)
+    end
+
+    # Сума в копійках (усіх витрат або переданого списку)
+    def total(expenses = @expenses)
+      expenses.map { |expense| expense.amount_in_kopecks }.sum
+    end
+
+    # { "food" => 12550, "transport" => 0, ... } - для кожної категорії, навіть порожньої
+    def totals_by_category
+      result = {}
+      Expense::CATEGORIES.each do |category|
+        result[category] = total(filter(category: category))
+      end
+      result
+    end
+
+    # Найбільші витрати: якщо максимальна сума в кількох записах - повертаємо всі
+    def largest
+      return [] if empty?
+
+      max_amount = @expenses.map { |expense| expense.amount_in_kopecks }.max
+      sorted(@expenses.select { |expense| expense.amount_in_kopecks == max_amount })
+    end
+
+    private
+
+    def sorted(expenses)
+      # Масиви порівнюються поелементно: спершу дата, при рівності - id
+      expenses.sort_by { |expense| [expense.date, expense.id] }
+    end
+
+    # Новий id = найбільший наявний + 1. Не "кількість + 1", бо після
+    # видалення кількість зменшується і id міг би повторитися
+    def next_id
+      return 1 if empty?
+
+      @expenses.map { |expense| expense.id }.max + 1
+    end
+
+    # Спершу зберігаємо новий список у файл, і лише після успіху замінюємо список у пам'яті.
+    # Якщо файл не записався - JsonFile викине FileError, а @expenses залишиться старим.
+    # (Старий масив ми не змінюємо: @expenses + [...] і select створюють нові масиви.)
+    def save_changes(new_expenses)
+      JsonFile.write_array(@file_path, new_expenses.map { |expense| expense.to_h })
+      @expenses = new_expenses
+    end
+
+    def load_expenses
+      begin
+        records = JsonFile.read_array(@file_path)
+      rescue MissingFileError
+        @new_file = true
+        return []
+      end
+
+      expenses = []
+      records.each_with_index do |record, index|
+        begin
+          expenses << Expense.from_hash(record)
+        rescue ValidationError => e
+          raise DataError, "у файлі '#{@file_path}' некоректний запис №#{index + 1}: #{e.message}"
+        end
+      end
+
+      check_unique_ids(expenses)
+      expenses
+    end
+
+    def check_unique_ids(expenses)
+      ids = expenses.map { |expense| expense.id }
+      duplicate = ids.find { |id| ids.count(id) > 1 }
+      return if duplicate.nil?
+
+      raise DataError, "у файлі '#{@file_path}' id #{duplicate} повторюється"
+    end
+  end
+end
+```
+
+#### Меню (`homework/lab05/lib/menu.rb`)
+
+```ruby
+require_relative 'tracker'
+require_relative 'errors'
+
+module ExpenseTracker
+  # Консольне меню: читає введення користувача і показує результати.
+  # Уся логіка роботи з витратами - у Tracker, тут лише діалог з користувачем.
+  class Menu
+    CATEGORY_NAMES = {
+      'food' => 'їжа',
+      'transport' => 'транспорт',
+      'study' => 'навчання',
+      'entertainment' => 'розваги',
+      'other' => 'інше'
+    }.freeze
+
+    YES_ANSWERS = %w[y yes т так].freeze
+    NO_ANSWERS = %w[n no н ні].freeze
+
+    def initialize(tracker)
+      @tracker = tracker
+    end
+
+    def run
+      puts '=== ExpenseTracker: облік витрат ==='
+      show_load_info
+
+      loop do
+        puts
+        puts '--- Головне меню ---'
+        puts '1 - Додати витрату'
+        puts '2 - Переглянути всі витрати'
+        puts '3 - Фільтрувати витрати'
+        puts '4 - Видалити витрату'
+        puts '5 - Статистика'
+        puts '6 - Імпорт з JSON-файла'
+        puts '0 - Вихід'
+        print 'Ваш вибір: '
+
+        choice = read_line
+        break if choice.nil? # кінець введення (Ctrl+Z / Ctrl+D)
+
+        case choice
+        when '1' then run_action { add_expense }
+        when '2' then show_all
+        when '3' then filter_menu
+        when '4' then run_action { delete_expense }
+        when '5' then statistics_menu
+        when '6' then run_action { import_expenses }
+        when '0' then break
+        else puts 'Немає такого пункту меню. Введіть число від 0 до 6.'
+        end
+      end
+
+      puts 'До побачення!'
+    end
+
+    private
+
+    # Виконує дію з блоку. Якщо користувач ввів порожній рядок - дію скасовано,
+    # повертаємось у меню, звідки дію було викликано
+    def run_action
+      yield
+    rescue InputCancelled
+      puts 'Дію скасовано.'
+    end
+
+    def show_load_info
+      if @tracker.new_file?
+        puts "Файл даних ще не створено, починаємо з порожнього списку (#{@tracker.file_path})."
+      else
+        puts "Завантажено записів: #{@tracker.count}."
+      end
+    end
+
+    # --- 1. Додавання ---
+
+    def add_expense
+      puts
+      puts '--- Нова витрата (порожній рядок - скасувати) ---'
+      date = ask_date('Дата (YYYY-MM-DD): ')
+      amount = ask_amount
+      category = ask_category
+      description = ask_description
+
+      expense = @tracker.add(
+        date: date,
+        amount_in_kopecks: amount,
+        category: category,
+        description: description
+      )
+      puts "Витрату додано і збережено, id = #{expense.id}."
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+      puts 'Витрату НЕ додано: список залишився таким, як був до цієї дії.'
+    end
+
+    # --- 2. Перегляд ---
+
+    def show_all
+      puts
+      puts '--- Усі витрати ---'
+      show_list(@tracker.all, 'Записів ще немає.')
+    end
+
+    # --- 3. Фільтрація ---
+
+    def filter_menu
+      loop do
+        puts
+        puts '--- Фільтрація ---'
+        puts '1 - За категорією'
+        puts '2 - За періодом'
+        puts '3 - За категорією і періодом'
+        puts '0 - Назад'
+        print 'Ваш вибір: '
+
+        choice = read_line
+        return if choice.nil? || choice == '0'
+
+        case choice
+        when '1' then run_action { filter_by(category: ask_category) }
+        when '2' then run_action { filter_by_period }
+        when '3' then run_action { filter_by_category_and_period }
+        else puts 'Немає такого пункту. Введіть 0, 1, 2 або 3.'
+        end
+      end
+    end
+
+    def filter_by_period
+      from, to = ask_period
+      filter_by(from: from, to: to)
+    end
+
+    def filter_by_category_and_period
+      category = ask_category
+      from, to = ask_period
+      filter_by(category: category, from: from, to: to)
+    end
+
+    def filter_by(category: nil, from: nil, to: nil)
+      puts
+      title = 'Результат фільтра:'
+      title += " категорія #{category};" if category
+      title += " період #{from} - #{to};" if from
+      puts title
+      show_list(@tracker.filter(category: category, from: from, to: to),
+                'Витрат за цими умовами не знайдено.')
+    end
+
+    # --- 4. Видалення ---
+
+    def delete_expense
+      puts
+      if @tracker.empty?
+        puts 'Записів немає, видаляти нічого.'
+        return
+      end
+
+      puts '--- Видалення витрати (порожній рядок - скасувати) ---'
+      id = ask_id
+      expense = @tracker.find(id)
+
+      if expense.nil?
+        puts "Витрати з id #{id} немає."
+        return
+      end
+
+      print_table([expense])
+      unless confirm?('Видалити цю витрату? (y/n): ')
+        puts 'Видалення скасовано.'
+        return
+      end
+
+      @tracker.delete(id)
+      puts "Витрату з id #{id} видалено, зміни збережено."
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+      puts 'Витрату НЕ видалено: список залишився таким, як був до цієї дії.'
+    end
+
+    # --- 5. Статистика ---
+
+    def statistics_menu
+      loop do
+        puts
+        puts '--- Статистика ---'
+        puts '1 - Загальна статистика'
+        puts '2 - Сума за період'
+        puts '0 - Назад'
+        print 'Ваш вибір: '
+
+        choice = read_line
+        return if choice.nil? || choice == '0'
+
+        case choice
+        when '1' then show_statistics
+        when '2' then run_action { show_period_total }
+        else puts 'Немає такого пункту. Введіть 0, 1 або 2.'
+        end
+      end
+    end
+
+    def show_statistics
+      puts
+      puts "Кількість записів: #{@tracker.count}"
+      puts "Загальна сума: #{money(@tracker.total)} грн"
+
+      puts
+      puts 'Сума за категоріями:'
+      @tracker.totals_by_category.each do |category, amount|
+        puts "  #{category_label(category).ljust(28)} #{money(amount).rjust(12)} грн"
+      end
+
+      puts
+      largest = @tracker.largest
+      if largest.empty?
+        puts 'Найбільша витрата: записів немає, сума 0.00 грн.'
+      else
+        puts "Найбільша витрата (#{money(largest.first.amount_in_kopecks)} грн), записів: #{largest.size}"
+        print_table(largest)
+      end
+    end
+
+    def show_period_total
+      from, to = ask_period
+      expenses = @tracker.filter(from: from, to: to)
+
+      puts
+      if expenses.empty?
+        puts "За період #{from} - #{to} витрат немає."
+      else
+        puts "За період #{from} - #{to} записів: #{expenses.size}."
+      end
+      puts "Сума за період: #{money(@tracker.total(expenses))} грн"
+    end
+
+    # --- 6. Імпорт ---
+
+    def import_expenses
+      puts
+      puts '--- Імпорт з JSON (порожній рядок - скасувати) ---'
+      puts "Шлях вказується відносно папки, з якої запущено програму (#{Dir.pwd}),"
+      puts 'наприклад: data/import_example.json'
+      # expand_path робить повний шлях, щоб у повідомленнях було видно, де саме шукали файл
+      path = File.expand_path(ask('Шлях до файла: '))
+
+      imported = @tracker.import(path)
+      puts "Імпортовано і збережено записів: #{imported.size}."
+      print_table(imported)
+    rescue DataError => e
+      puts 'Імпорт не виконано, жодного запису не додано. Проблеми:'
+      e.message.split("\n").each { |line| puts "  - #{line}" }
+    rescue FileError => e
+      puts "Імпорт не виконано: #{e.message}"
+      puts 'Наявні записи не змінено.'
+    end
+
+    # --- Виведення ---
+
+    # Таблиця + кількість і сума. Для порожнього списку - повідомлення і нульова сума
+    def show_list(expenses, empty_message)
+      if expenses.empty?
+        puts empty_message
+        puts 'Сума: 0.00 грн'
+        return
+      end
+
+      print_table(expenses)
+      puts "Записів: #{expenses.size}, сума: #{money(@tracker.total(expenses))} грн"
+    end
+
+    def print_table(expenses)
+      puts "#{'ID'.ljust(5)}#{'Дата'.ljust(12)}#{'Сума, грн'.rjust(12)}  #{'Категорія'.ljust(15)}Опис"
+      puts '-' * 70
+      expenses.each do |expense|
+        puts "#{expense.id.to_s.ljust(5)}#{expense.date.ljust(12)}" \
+             "#{money(expense.amount_in_kopecks).rjust(12)}  " \
+             "#{expense.category.ljust(15)}#{expense.description}"
+      end
+    end
+
+    # 12550 копійок -> "125.50"
+    def money(kopecks)
+      hryvnias = kopecks / 100
+      rest = kopecks % 100
+      "#{hryvnias}.#{rest.to_s.rjust(2, '0')}"
+    end
+
+    def category_label(category)
+      "#{category} (#{CATEGORY_NAMES[category]})"
+    end
+
+    # --- Введення ---
+
+    # Рядок без крайніх пробілів, або nil, якщо введення закінчилось
+    def read_line
+      input = gets
+      return nil if input.nil?
+
+      input.strip
+    end
+
+    # Питання, на яке потрібна відповідь. Порожній рядок або кінець введення - скасування
+    def ask(prompt)
+      print prompt
+      input = read_line
+      raise InputCancelled if input.nil? || input.empty?
+
+      input
+    end
+
+    # Далі кожен ask_* питає, поки не отримає коректне значення
+
+    def ask_date(prompt)
+      loop do
+        text = ask(prompt)
+        begin
+          return Expense.check_date(text)
+        rescue ValidationError => e
+          puts "Помилка: #{e.message}. Спробуйте ще раз."
+        end
+      end
+    end
+
+    # Період: початкова дата не може бути пізнішою за кінцеву
+    def ask_period
+      loop do
+        from = ask_date('Початкова дата (YYYY-MM-DD): ')
+        to = ask_date('Кінцева дата (YYYY-MM-DD): ')
+        return [from, to] if from <= to
+
+        puts "Помилка: початкова дата #{from} пізніша за кінцеву #{to}. Введіть період ще раз."
+      end
+    end
+
+    def ask_amount
+      loop do
+        text = ask('Сума в копійках (наприклад, 12550 = 125.50 грн): ')
+        begin
+          # Integer(..., 10), а не to_i: "abc".to_i дає 0, "12abc".to_i дає 12,
+          # а Integer викине ArgumentError
+          return Expense.check_amount(Integer(text, 10))
+        rescue ArgumentError
+          puts 'Помилка: введіть ціле число копійок, без крапки, коми та літер.'
+        rescue ValidationError => e
+          puts "Помилка: #{e.message}."
+        end
+      end
+    end
+
+    def ask_category
+      puts 'Категорії:'
+      Expense::CATEGORIES.each_with_index do |category, index|
+        puts "  #{index + 1} - #{category_label(category)}"
+      end
+
+      loop do
+        text = ask('Категорія (номер або назва): ').downcase
+
+        # можна ввести номер зі списку або назву англійською
+        if text.match?(/\A\d+\z/) && text.to_i.between?(1, Expense::CATEGORIES.size)
+          return Expense::CATEGORIES[text.to_i - 1]
+        end
+        return text if Expense::CATEGORIES.include?(text)
+
+        puts "Помилка: немає такої категорії. Введіть номер від 1 до #{Expense::CATEGORIES.size} або назву."
+      end
+    end
+
+    def ask_description
+      loop do
+        text = ask("Опис (до #{Expense::MAX_DESCRIPTION_LENGTH} символів): ")
+        begin
+          return Expense.check_description(text)
+        rescue ValidationError => e
+          puts "Помилка: #{e.message}."
+        end
+      end
+    end
+
+    def ask_id
+      loop do
+        text = ask('id витрати: ')
+        begin
+          return Expense.check_id(Integer(text, 10))
+        rescue ArgumentError
+          puts 'Помилка: id - це ціле число.'
+        rescue ValidationError => e
+          puts "Помилка: #{e.message}."
+        end
+      end
+    end
+
+    def confirm?(prompt)
+      loop do
+        answer = ask(prompt).downcase
+        return true if YES_ANSWERS.include?(answer)
+        return false if NO_ANSWERS.include?(answer)
+
+        puts 'Введіть y (так) або n (ні).'
+      end
+    end
+  end
+end
+```
+
+### Приклад роботи
+
+Додавання з помилками введення:
+
+```text
+--- Нова витрата (порожній рядок - скасувати) ---
+Дата (YYYY-MM-DD): 2026-02-30
+Помилка: дати 2026-02-30 не існує в календарі. Спробуйте ще раз.
+Дата (YYYY-MM-DD): 2026-12-12
+Сума в копійках (наприклад, 12550 = 125.50 грн): abc
+Помилка: введіть ціле число копійок, без крапки, коми та літер.
+Сума в копійках (наприклад, 12550 = 125.50 грн): 12550
+Категорії:
+  1 - food (їжа)
+  2 - transport (транспорт)
+  3 - study (навчання)
+  4 - entertainment (розваги)
+  5 - other (інше)
+Категорія (номер або назва): 1
+Опис (до 200 символів): Обід у їдальні
+Витрату додано і збережено, id = 1.
+```
+
+Імпорт файла з помилками і коректного файла:
+
+```text
+Шлях до файла: data/import_with_errors.json
+Імпорт не виконано, жодного запису не додано. Проблеми:
+  - запис №2: дати 2026-02-30 не існує в календарі
+  - запис №3: сума має бути додатним цілим числом копійок (отримано: "5000")
+  - запис №4: сума має бути додатним цілим числом копійок (отримано: 125.5)
+  - запис №5: немає поля 'amount_in_kopecks'
+
+Шлях до файла: data/import_example.json
+Імпортовано і збережено записів: 4.
+ID   Дата           Сума, грн  Категорія      Опис
+----------------------------------------------------------------------
+2    2026-12-01        125.50  food           Продукти в супермаркеті
+3    2026-12-01         30.00  transport      Проїзний на тиждень
+4    2026-12-05        450.00  study          Підручник з Ruby
+5    2026-12-10        450.00  entertainment  Квитки на концерт
+```
+
+Статистика:
+
+```text
+Кількість записів: 5
+Загальна сума: 1181.00 грн
+
+Сума за категоріями:
+  food (їжа)                         251.00 грн
+  transport (транспорт)               30.00 грн
+  study (навчання)                   450.00 грн
+  entertainment (розваги)            450.00 грн
+  other (інше)                         0.00 грн
+
+Найбільша витрата (450.00 грн), записів: 2
+ID   Дата           Сума, грн  Категорія      Опис
+----------------------------------------------------------------------
+4    2026-12-05        450.00  study          Підручник з Ruby
+5    2026-12-10        450.00  entertainment  Квитки на концерт
+```
+
+Пошкоджений файл даних при запуску:
+
+```text
+Помилка даних: файл '.../data/expenses.json' містить пошкоджений JSON: expected object key, got EOF at line 1 column 3
+Файл не змінено. Виправте його або перенесіть в інше місце і запустіть програму знову.
+```
+
+Код завершення можна перевірити командою `echo $?` (у PowerShell — `$LASTEXITCODE`): тут він дорівнює `2`.
+
+### Запуск
+
+```bash
+cd homework/lab05
+ruby main.rb
+```
+
+---
+
+## Лабораторна робота №6: Аналіз успішності студентів (CSV)
+
+### Завдання
+Розробити консольний застосунок для аналізу успішності студентів. Дані про студентів та їхні оцінки зберігаються у CSV-файлі.
+
+Основні вимоги:
+- зчитування студентів із CSV-файла (ім'я, предмет, оцінка від 0 до 100);
+- виведення списку всіх студентів та їхніх оцінок;
+- середній бал кожного студента;
+- студенти з найвищим і найнижчим середнім балом;
+- середній бал за кожним предметом;
+- пошук студента за іменем;
+- статистичний звіт зі збереженням у файл `report.txt`;
+- інтерактивне консольне меню;
+- додавання, редагування та видалення оцінок через меню зі збереженням змін у CSV-файлі.
+
+Технічні вимоги: стандартна бібліотека CSV, розділення логіки на методи, обробка винятків через `begin/rescue`, валідація вхідних даних, обробка відсутнього, порожнього файла та файла з некоректними даними.
+
+Приклад вхідних даних (`data/grades.csv`):
+
+```csv
+name,subject,grade
+Ivan,Math,85
+Maria,Math,92
+Ivan,Physics,78
+Maria,Physics,95
+Oleg,Math,65
+Oleg,Physics,70
+```
+
+### Структура програми
+
+| Файл | Призначення |
+|---|---|
+| `main.rb` | точка входу: завантажує CSV, вирішує, що робити з помилками файла, запускає меню; лише тут `warn` і `exit` |
+| `lib/errors.rb` | власні класи помилок |
+| `lib/grade_record.rb` | клас `GradeRecord`: одна оцінка (ім'я, предмет, бал) і перевірка полів |
+| `lib/grade_file.rb` | модуль `GradeFile`: читання і запис CSV |
+| `lib/gradebook.rb` | клас `Gradebook`: журнал оцінок, середні бали, пошук, додавання, редагування, видалення |
+| `lib/report.rb` | модуль `Report`: текст звіту по секціях і збереження у `report.txt` |
+| `lib/menu.rb` | клас `Menu`: діалог з користувачем |
+| `data/grades.csv` | журнал оцінок (приклад із завдання) |
+| `data/grades_with_errors.csv` | приклад файла з некоректними рядками |
+
+### Як виконано вимоги
+
+**Бібліотека CSV.** Файл читається через `CSV.new(text, headers: true)`, тому значення беруться за назвою колонки: `row['grade']`. Порядок колонок не важливий, зайві колонки дозволені. Записується файл через `CSV.open(..., 'w')`: CSV сам бере значення в лапки, якщо в ньому є кома. Рядки вручну через `split(',')` не розбираються.
+
+**Валідація** (`GradeRecord.check_name`, `check_subject`, `check_grade`, `parse_grade`) однакова і для рядків файла, і для введення з клавіатури:
+- ім'я — до 50 символів, лише літери будь-якої абетки (`[[:alpha:]]`), слова розділяються одним пробілом, дефісом або апострофом: `Іван Петренко`, `Anna-Maria`;
+- предмет — те саме, але дозволені й цифри: `Math 2`;
+- оцінка — ціле число від 0 до 100. Усі поля CSV — рядки, тому оцінка перетворюється через `Integer(text, 10)`, а не `to_i`: `"abc".to_i` дає `0`, `"85.5".to_i` дає `85`, а `Integer` в обох випадках викидає `ArgumentError`;
+- значень у рядку не може бути більше, ніж колонок: так ловиться оцінка з десятковою комою без лапок `Oleg,Math,85,5`.
+
+**Стан файла при запуску:**
+
+| Ситуація | Поведінка |
+|---|---|
+| файла немає | порожній журнал, файл створиться під час першого додавання оцінки |
+| файл порожній | порожній журнал, заголовок з'явиться під час першого збереження |
+| лише заголовок | коректний порожній журнал |
+| немає потрібних колонок, пошкоджений CSV (незакрита лапка), не UTF-8 | «Помилка даних», код виходу `2`, файл не змінюється |
+| файл не прочитати (немає прав, на місці файла папка) | «Помилка читання», код виходу `3` |
+| частина рядків некоректна | програма показує всі такі рядки з номерами і питає, чи працювати без них. «n» — вихід з кодом `2`, файл не змінюється. «y» — робота з коректними рядками і попередження, що під час першого збереження некоректні рядки зникнуть з файла |
+
+Порожні рядки у файлі пропускаються. Номер рядка в повідомленнях береться з `csv.lineno`, тому збігається з номером рядка в редакторі.
+
+**Власні помилки і `begin/rescue`.** Усі помилки програми наслідуються від `StudentGrades::Error < StandardError`:
+- `FileError` — файл не вдалося прочитати або записати; `MissingFileError` — файла немає;
+- `DataError` — вміст файла некоректний; `EmptyFileError` — файл порожній;
+- `ValidationError` — некоректне значення одного поля.
+
+Низькорівневі винятки (`Errno::ENOENT`, `SystemCallError`, `CSV::MalformedCSVError`, `ArgumentError` від `Integer`) перетворюються на власні класи. Код у `lib/` лише викидає винятки, а повідомлення і `exit` робить `main.rb`. Конкретніші `rescue` стоять вище загальних: `EmptyFileError` перед `DataError`, `MissingFileError` перед `FileError`.
+
+**Збереження змін.** Після кожного додавання, редагування й видалення весь журнал записується у CSV.
+- Спочатку дані пишуться в тимчасовий файл, потім він перейменовується: якщо запис зламається посередині, старий файл залишиться цілим.
+- `Gradebook#save_changes` спершу записує файл і лише після успіху замінює список у пам'яті. Якщо записати не вдалося, журнал залишається попереднім, а користувач бачить «Оцінку НЕ додано / змінено / видалено».
+- Запис (`GradeRecord`) не змінюється після створення. Редагування створює новий запис через `with_grade`, а в списку замінюється саме обраний об'єкт (`equal?`), навіть якщо у студента дві однакові оцінки.
+
+**Студенти та предмети.** Імена й предмети порівнюються без урахування регістру: «ivan» і «Ivan» — один студент. Під час додавання береться вже наявне написання, щоб у журналі не з'являлись «двійники». Студент може мати кілька оцінок з одного предмета.
+
+**Статистика.**
+- Середній бал рахується як `сума.to_f / кількість` (без `to_f` цілочисельне ділення дало б `81` замість `81.5`) і виводиться з двома цифрами після крапки.
+- Якщо найвищий або найнижчий середній бал мають кілька студентів, показуються всі.
+- Пошук знаходить студентів за частиною імені без урахування регістру: `iv` знайде `Ivan`.
+
+**Звіт.** Модуль `Report` складає звіт із секцій: оцінки студентів, середні бали, найвищий і найнижчий бал, середні за предметами. Ці самі секції меню показує в консолі. Звіт перезаписує `report.txt` поруч із програмою (файл у `.gitignore`).
+
+**Помилки введення.** Неправильний пункт меню — повідомлення, і меню показується знову. Некоректне значення — повідомлення, і програма питає те саме поле ще раз. Порожній рядок скасовує поточну дію. `Ctrl+C` і кінець введення не завершують програму аварійно.
+
+**Інший файл журналу.** Шлях до CSV можна передати аргументом: `ruby main.rb data/grades_with_errors.csv`. Оскільки за наявності аргументів `gets` читає рядки з файла-аргументу, клавіатура читається явно через `$stdin.gets`.
+
+### Реалізація
+
+#### Точка входу (`homework/lab06/main.rb`)
+
+```ruby
+# Аналіз успішності студентів: оцінки зберігаються у CSV-файлі
+# Запуск: ruby main.rb                 - журнал data/grades.csv
+#         ruby main.rb інший_файл.csv  - журнал з іншого файла
+#
+# Код у lib/ лише повертає дані або викидає винятки.
+# Повідомлення про помилки запуску і exit робить тільки цей файл.
+# Коди завершення: 0 - успіх, 2 - некоректні дані у файлі, 3 - файл не вдалося прочитати.
+
+require_relative 'lib/grade_file'
+require_relative 'lib/gradebook'
+require_relative 'lib/menu'
+
+# Шлях до CSV можна передати аргументом командного рядка.
+# Без аргументу - файл поруч із програмою, незалежно від того, з якої папки її запустили.
+# Увага: якщо є аргументи, звичайний gets читає рядки з файла-аргументу,
+# тому клавіатуру читаємо явно через $stdin.gets.
+DATA_FILE = File.expand_path(ARGV.first || File.join(__dir__, 'data', 'grades.csv'))
+REPORT_FILE = File.expand_path('report.txt', __dir__)
+
+# Питання "так/ні" до запуску меню. Кінець введення = "ні"
+def confirmed?(prompt)
+  loop do
+    print prompt
+    answer = $stdin.gets
+    return false if answer.nil?
+
+    answer = answer.strip.downcase
+    return true if %w[y yes т так].include?(answer)
+    return false if %w[n no н ні].include?(answer)
+
+    puts 'Введіть y (так) або n (ні).'
+  end
+end
+
+# Помилки йдуть у stderr (warn), решта - у stdout (puts). sync = true виводить stdout
+# одразу, без буфера, щоб повідомлення не переплутались місцями
+$stdout.sync = true
+
+puts '=== Аналіз успішності студентів ==='
+
+records = []
+bad_rows = []
+
+begin
+  records, bad_rows = StudentGrades::GradeFile.read(DATA_FILE)
+rescue StudentGrades::MissingFileError
+  puts "Файл #{DATA_FILE} не знайдено."
+  puts 'Журнал порожній, файл буде створено під час першого додавання оцінки.'
+rescue StudentGrades::EmptyFileError
+  puts "Файл #{DATA_FILE} порожній."
+  puts "Журнал порожній, заголовок і дані з'являться у файлі під час першого додавання оцінки."
+rescue StudentGrades::DataError => e
+  # Конкретніший EmptyFileError стоїть вище, бо він теж DataError
+  warn "Помилка даних: #{e.message}"
+  warn 'Файл не змінено. Виправте його і запустіть програму знову.'
+  exit 2
+rescue StudentGrades::FileError => e
+  warn "Помилка читання: #{e.message}"
+  exit 3
+end
+
+# Некоректні рядки: показуємо всі і питаємо, чи працювати без них.
+# Якщо так - під час першого збереження змін вони зникнуть з файла, про це попереджаємо.
+unless bad_rows.empty?
+  warn "У файлі #{DATA_FILE} некоректних рядків: #{bad_rows.size}"
+  bad_rows.each { |error| warn "  - #{error}" }
+  puts "Коректних оцінок: #{records.size}."
+  puts 'Можна працювати без некоректних рядків, але під час першого збереження змін'
+  puts '(додавання, редагування чи видалення оцінки) вони будуть видалені з файла.'
+
+  unless confirmed?('Продовжити без них? (y/n): ')
+    warn 'Роботу завершено, файл не змінено. Виправте рядки і запустіть програму знову.'
+    exit 2
+  end
+end
+
+puts "Завантажено оцінок: #{records.size}." unless records.empty?
+
+gradebook = StudentGrades::Gradebook.new(DATA_FILE, records)
+
+begin
+  StudentGrades::Menu.new(gradebook, REPORT_FILE).run
+rescue Interrupt
+  # Ctrl+C не повинен "ламати" програму. Усі зміни вже збережено після кожної дії
+  puts
+  puts 'Програму перервано. До побачення!'
+end
+```
+
+#### Власні помилки (`homework/lab06/lib/errors.rb`)
+
+```ruby
+# Власні класи помилок програми
+module StudentGrades
+  # Базова помилка програми. Наслідуємось від StandardError, а не від Exception
+  class Error < StandardError; end
+
+  # Не вдалося прочитати або записати файл (немає прав, на місці файла папка...)
+  class FileError < Error; end
+
+  # Файла немає. Окремий випадок FileError: для журналу оцінок це не аварія,
+  # а просто порожній журнал, файл створиться під час першого збереження
+  class MissingFileError < FileError; end
+
+  # Файл прочитано, але вміст неправильний: битий CSV, немає потрібних колонок
+  class DataError < Error; end
+
+  # Файл порожній (0 байт або лише пробіли). Окремий випадок DataError:
+  # втрачати в ньому нічого, тому програма може почати з порожнього журналу
+  class EmptyFileError < DataError; end
+
+  # Некоректне значення одного поля: ім'я, предмет або оцінка
+  class ValidationError < Error; end
+
+  # Користувач скасував дію (ввів порожній рядок). Це не помилка, а сигнал меню,
+  # тому клас не наслідується від Error
+  class InputCancelled < StandardError; end
+end
+```
+
+#### Оцінка (`homework/lab06/lib/grade_record.rb`)
+
+```ruby
+require_relative 'errors'
+
+module StudentGrades
+  # Одна оцінка: студент, предмет, бал.
+  # Поля лише для читання. Щоб змінити бал, створюємо новий запис (with_grade),
+  # тому некоректний стан у записі з'явитися не може - усе перевіряється в initialize.
+  class GradeRecord
+    MIN_GRADE = 0
+    MAX_GRADE = 100
+    MAX_TEXT_LENGTH = 50
+
+    # Ім'я: слова з літер (будь-якої абетки), між словами - один пробіл, дефіс або апостроф.
+    # [[:alpha:]] - будь-яка літера, зокрема кирилиця: "Іван", "Anna-Maria", "Д'Артаньян"
+    NAME_FORMAT = /\A[[:alpha:]]+([ '’ʼ-][[:alpha:]]+)*\z/
+
+    # Предмет: те саме, але можна й цифри: "Math 2", "Web-3"
+    # [[:alnum:]] - літера або цифра
+    SUBJECT_FORMAT = /\A[[:alnum:]]+([ '’ʼ-][[:alnum:]]+)*\z/
+
+    attr_reader :name, :subject, :grade
+
+    def initialize(name:, subject:, grade:)
+      @name = GradeRecord.check_name(name)
+      @subject = GradeRecord.check_subject(subject)
+      @grade = GradeRecord.check_grade(grade)
+    end
+
+    # Створює запис з рядка CSV. Усі поля CSV - рядки, тому оцінку перетворюємо в число
+    def self.from_csv_row(row)
+      GradeRecord.new(
+        name: row['name'],
+        subject: row['subject'],
+        grade: GradeRecord.parse_grade(row['grade'])
+      )
+    end
+
+    # Новий запис з тим самим студентом і предметом, але іншою оцінкою
+    def with_grade(new_grade)
+      GradeRecord.new(name: @name, subject: @subject, grade: new_grade)
+    end
+
+    # Масив для запису в CSV, у порядку колонок name,subject,grade
+    def to_csv_row
+      [@name, @subject, @grade]
+    end
+
+    # --- Перевірки полів ---
+    # Кожна повертає коректне значення або викидає ValidationError.
+    # Їх використовує і завантаження CSV, і меню під час введення.
+
+    def self.check_name(value)
+      check_text(value, NAME_FORMAT, "ім'я",
+                 "лише літери; слова розділяються одним пробілом, дефісом або апострофом")
+    end
+
+    def self.check_subject(value)
+      check_text(value, SUBJECT_FORMAT, 'предмет',
+                 'літери та цифри; слова розділяються одним пробілом, дефісом або апострофом')
+    end
+
+    def self.check_grade(value)
+      unless value.is_a?(Integer) && value.between?(MIN_GRADE, MAX_GRADE)
+        raise ValidationError,
+              "оцінка має бути цілим числом від #{MIN_GRADE} до #{MAX_GRADE} (отримано: #{value.inspect})"
+      end
+
+      value
+    end
+
+    # Текст з CSV або з клавіатури -> ціле число.
+    # Integer(..., 10), а не to_i: "abc".to_i дає 0, "85.5".to_i дає 85,
+    # а Integer в обох випадках викине ArgumentError
+    def self.parse_grade(text)
+      raise ValidationError, 'немає оцінки' if text.nil? || text.strip.empty?
+
+      begin
+        number = Integer(text, 10)
+      rescue ArgumentError
+        raise ValidationError, "оцінка має бути цілим числом (отримано: #{text.inspect})"
+      end
+
+      check_grade(number)
+    end
+
+    # Спільна перевірка для імені та предмета
+    def self.check_text(value, format, field, rule)
+      raise ValidationError, "немає поля «#{field}»" if value.nil?
+
+      text = value.strip
+      raise ValidationError, "поле «#{field}» порожнє" if text.empty?
+
+      if text.length > MAX_TEXT_LENGTH
+        raise ValidationError,
+              "поле «#{field}» задовге: #{text.length} символів, максимум #{MAX_TEXT_LENGTH}"
+      end
+
+      unless format.match?(text)
+        raise ValidationError, "некоректне поле «#{field}» #{text.inspect}: дозволено #{rule}"
+      end
+
+      text
+    end
+    private_class_method :check_text
+  end
+end
+```
+
+#### Робота з CSV (`homework/lab06/lib/grade_file.rb`)
+
+```ruby
+require 'csv'
+require 'fileutils'
+require_relative 'grade_record'
+require_relative 'errors'
+
+module StudentGrades
+  # Читання і запис CSV-файла з оцінками.
+  # Формат: перший рядок - заголовок name,subject,grade, далі по одній оцінці в рядку.
+  module GradeFile
+    HEADERS = %w[name subject grade].freeze
+
+    # Повертає [записи, помилки]:
+    #   записи  - масив коректних GradeRecord;
+    #   помилки - масив текстів про некоректні рядки (з номером рядка у файлі).
+    # Некоректний рядок не зупиняє читання - решту файла все одно читаємо,
+    # а що з ним робити, вирішує точка запуску (main.rb).
+    # Викидає MissingFileError / FileError, якщо файл не прочитати,
+    # EmptyFileError / DataError, якщо файл не можна розібрати як таблицю оцінок.
+    def self.read(path)
+      text = read_text(path)
+      raise EmptyFileError, "файл '#{path}' порожній" if text.strip.empty?
+
+      records = []
+      errors = []
+      csv = CSV.new(text, headers: true)
+
+      begin
+        csv.each do |row|
+          # порожні рядки у файлі пропускаємо (у них усі поля nil)
+          next if row.fields.compact.empty?
+
+          check_headers(csv.headers, path) # заголовок відомий після першого рядка
+          line = csv.lineno                # номер рядка у файлі, рахуючи заголовок
+
+          begin
+            check_field_count(row)
+            records << GradeRecord.from_csv_row(row)
+          rescue ValidationError => e
+            errors << "рядок #{line}: #{e.message}"
+          end
+        end
+      rescue CSV::MalformedCSVError => e
+        raise DataError, "файл '#{path}' містить пошкоджений CSV: #{e.message}"
+      end
+
+      # Файл лише із заголовком: рядків не було, тому перевіряємо заголовок тут
+      check_headers(csv.headers, path)
+      [records, errors]
+    end
+
+    # Записує всі оцінки у файл.
+    # Спершу в тимчасовий файл, потім перейменовуємо: якщо запис зламається
+    # посередині - старий файл залишиться цілим.
+    def self.write(path, records)
+      FileUtils.mkdir_p(File.dirname(path))
+      temp_path = "#{path}.tmp"
+
+      # CSV сам поставить лапки, якщо в значенні є кома
+      CSV.open(temp_path, 'w', encoding: 'UTF-8') do |csv|
+        csv << HEADERS
+        records.each { |record| csv << record.to_csv_row }
+      end
+
+      File.rename(temp_path, path)
+    rescue SystemCallError, IOError => e
+      raise FileError, "не вдалося зберегти файл '#{path}': #{e.message}"
+    end
+
+    def self.read_text(path)
+      # "bom|utf-8" - якщо файл збережено з BOM (Excel, Блокнот), Ruby його прибере
+      text = File.read(path, encoding: 'bom|utf-8')
+    rescue Errno::ENOENT
+      raise MissingFileError, "файл '#{path}' не знайдено"
+    rescue SystemCallError, IOError => e
+      raise FileError, "не вдалося прочитати файл '#{path}': #{e.message}"
+    else
+      raise DataError, "файл '#{path}' не в кодуванні UTF-8" unless text.valid_encoding?
+
+      text
+    end
+
+    # Потрібні колонки name, subject, grade (порядок не важливий, зайві колонки дозволені)
+    def self.check_headers(headers, path)
+      missing = HEADERS.select { |header| !headers.include?(header) }
+      return if missing.empty?
+
+      raise DataError,
+            "у файлі '#{path}' немає колонок: #{missing.join(', ')}. " \
+            "Перший рядок має бути заголовком: #{HEADERS.join(',')}"
+    end
+
+    # Значень у рядку не може бути більше, ніж колонок у заголовку.
+    # Так ловимо, наприклад, дробову оцінку з комою без лапок: "Ivan,Math,85,5"
+    # (CSV бачить чотири значення, а не оцінку 85,5)
+    def self.check_field_count(row)
+      return if row.fields.size <= row.headers.compact.size
+
+      raise ValidationError, "забагато значень (#{row.fields.size}), очікується #{HEADERS.size}"
+    end
+
+    private_class_method :read_text, :check_headers, :check_field_count
+  end
+end
+```
+
+#### Журнал оцінок (`homework/lab06/lib/gradebook.rb`)
+
+```ruby
+require_relative 'grade_record'
+require_relative 'grade_file'
+require_relative 'errors'
+
+module StudentGrades
+  # Журнал оцінок: список записів, зміни зі збереженням у CSV і статистика.
+  # Кожна зміна одразу записується у файл. Якщо записати не вдалося -
+  # список у пам'яті залишається таким, як був.
+  class Gradebook
+    attr_reader :file_path
+
+    def initialize(file_path, records)
+      @file_path = file_path
+      @records = records
+    end
+
+    def empty?
+      @records.empty?
+    end
+
+    def count
+      @records.size
+    end
+
+    # --- Студенти та предмети ---
+
+    # Імена студентів за абеткою, без повторів.
+    # uniq з блоком порівнює результат блоку: "Ivan" і "ivan" - один студент
+    # (залишається написання, яке трапилось першим)
+    def students
+      @records.map { |record| record.name }.uniq { |name| name.downcase }.sort
+    end
+
+    def subjects
+      @records.map { |record| record.subject }.uniq { |subject| subject.downcase }.sort
+    end
+
+    # Оцінки одного студента (ім'я без урахування регістру), за предметом
+    def records_of(name)
+      found = @records.select { |record| same_text?(record.name, name) }
+      found.sort_by { |record| [record.subject, record.grade] }
+    end
+
+    # Пошук за частиною імені без урахування регістру: "iv" знайде "Ivan"
+    def search(query)
+      students.select { |name| name.downcase.include?(query.downcase) }
+    end
+
+    # --- Статистика ---
+
+    # Середнє арифметичне оцінок (Float). Для порожнього списку - nil
+    def average(records)
+      return nil if records.empty?
+
+      # to_f, бо 163 / 2 для цілих чисел дає 81, а потрібно 81.5
+      records.map { |record| record.grade }.sum.to_f / records.size
+    end
+
+    # { "Ivan" => 81.5, "Maria" => 93.5, ... } за абеткою
+    def student_averages
+      result = {}
+      students.each { |name| result[name] = average(records_of(name)) }
+      result
+    end
+
+    # Усі оцінки з одного предмета (назва без урахування регістру)
+    def records_for_subject(subject)
+      @records.select { |record| same_text?(record.subject, subject) }
+    end
+
+    # { "Math" => 80.67, ... } за абеткою
+    def subject_averages
+      result = {}
+      subjects.each { |subject| result[subject] = average(records_for_subject(subject)) }
+      result
+    end
+
+    # Студенти з найвищим середнім балом. Якщо таких кілька - повертаємо всіх
+    def best_students
+      averages = student_averages
+      return [] if averages.empty?
+
+      best = averages.values.max
+      averages.keys.select { |name| averages[name] == best }
+    end
+
+    def worst_students
+      averages = student_averages
+      return [] if averages.empty?
+
+      worst = averages.values.min
+      averages.keys.select { |name| averages[name] == worst }
+    end
+
+    # --- Зміни ---
+
+    # Додає оцінку. Якщо студент або предмет уже є в журналі з іншим регістром
+    # ("ivan" і "Ivan"), беремо наявне написання, щоб не з'явилось двох різних студентів.
+    def add(name:, subject:, grade:)
+      record = GradeRecord.new(
+        name: existing_spelling(students, name),
+        subject: existing_spelling(subjects, subject),
+        grade: grade
+      )
+
+      save_changes(@records + [record])
+      record
+    end
+
+    # Замінює оцінку в записі. Повертає новий запис
+    def update(record, new_grade)
+      new_record = record.with_grade(new_grade)
+
+      # equal? - чи це той самий об'єкт, а не просто запис з такими самими значеннями.
+      # Так змінюється саме обраний запис, навіть якщо у студента дві однакові оцінки
+      new_records = @records.map do |item|
+        item.equal?(record) ? new_record : item
+      end
+
+      save_changes(new_records)
+      new_record
+    end
+
+    def delete(record)
+      save_changes(@records.select { |item| !item.equal?(record) })
+      record
+    end
+
+    private
+
+    # Спершу записуємо файл, і лише після успіху замінюємо список у пам'яті.
+    # Якщо GradeFile викине FileError - @records залишиться старим.
+    # (Старий масив не змінюємо: +, map і select створюють нові масиви.)
+    def save_changes(new_records)
+      GradeFile.write(@file_path, new_records)
+      @records = new_records
+    end
+
+    def same_text?(first, second)
+      first.downcase == second.strip.downcase
+    end
+
+    def existing_spelling(list, value)
+      found = list.find { |item| same_text?(item, value) }
+      found || value
+    end
+  end
+end
+```
+
+#### Звіт (`homework/lab06/lib/report.rb`)
+
+```ruby
+require_relative 'errors'
+
+module StudentGrades
+  # Текст звіту. Кожна секція - окремий метод, що повертає масив рядків.
+  # Меню показує ці секції в консолі, а build збирає з них увесь звіт для report.txt.
+  module Report
+    NO_DATA = '  Даних немає: у журналі ще немає жодної оцінки.'.freeze
+
+    def self.build(gradebook)
+      lines = []
+      lines << 'ЗВІТ ПРО УСПІШНІСТЬ СТУДЕНТІВ'
+      lines << "Сформовано: #{Time.now.strftime('%d.%m.%Y %H:%M')}"
+      lines << "Файл даних: #{gradebook.file_path}"
+      lines << "Оцінок: #{gradebook.count}, студентів: #{gradebook.students.size}, " \
+               "предметів: #{gradebook.subjects.size}"
+      lines << ''
+      lines << '1. Оцінки студентів'
+      lines += students_section(gradebook, gradebook.students)
+      lines << ''
+      lines << '2. Середній бал студентів'
+      lines += averages_section(gradebook)
+      lines << ''
+      lines << '3. Найвищий і найнижчий середній бал'
+      lines += best_worst_section(gradebook)
+      lines << ''
+      lines << '4. Середній бал за предметами'
+      lines += subjects_section(gradebook)
+      lines.join("\n") + "\n"
+    end
+
+    # Записує звіт у файл (File.write перезаписує старий звіт - це нам і треба)
+    def self.save(path, text)
+      File.write(path, text)
+    rescue SystemCallError, IOError => e
+      raise FileError, "не вдалося зберегти звіт у '#{path}': #{e.message}"
+    end
+
+    # Оцінки переданих студентів, згруповані за студентом
+    def self.students_section(gradebook, names)
+      return [NO_DATA] if names.empty?
+
+      lines = []
+      names.each do |name|
+        records = gradebook.records_of(name)
+        lines << "  #{name} (середній бал #{number(gradebook.average(records))})"
+
+        width = column_width(records.map { |record| record.subject })
+        records.each do |record|
+          lines << "    #{record.subject.ljust(width)} #{record.grade.to_s.rjust(3)}"
+        end
+      end
+      lines
+    end
+
+    def self.averages_section(gradebook)
+      averages = gradebook.student_averages
+      return [NO_DATA] if averages.empty?
+
+      width = column_width(averages.keys)
+      averages.map do |name, value|
+        count = gradebook.records_of(name).size
+        "  #{name.ljust(width)} #{number(value).rjust(6)}  (оцінок: #{count})"
+      end
+    end
+
+    def self.best_worst_section(gradebook)
+      return [NO_DATA] if gradebook.empty?
+
+      averages = gradebook.student_averages
+      best = gradebook.best_students
+      worst = gradebook.worst_students
+      [
+        "  Найвищий:  #{best.join(', ')} (#{number(averages[best.first])})",
+        "  Найнижчий: #{worst.join(', ')} (#{number(averages[worst.first])})"
+      ]
+    end
+
+    def self.subjects_section(gradebook)
+      averages = gradebook.subject_averages
+      return [NO_DATA] if averages.empty?
+
+      width = column_width(averages.keys)
+      averages.map do |subject, value|
+        count = gradebook.records_for_subject(subject).size
+        "  #{subject.ljust(width)} #{number(value).rjust(6)}  (оцінок: #{count})"
+      end
+    end
+
+    # 81.5 -> "81.50": завжди дві цифри після крапки
+    def self.number(value)
+      format('%.2f', value)
+    end
+
+    # Ширина колонки = найдовший текст, але не менше 10 символів
+    def self.column_width(texts)
+      (texts.map { |text| text.length } + [10]).max
+    end
+
+    private_class_method :number, :column_width
+  end
+end
+```
+
+#### Меню (`homework/lab06/lib/menu.rb`)
+
+```ruby
+require_relative 'gradebook'
+require_relative 'report'
+require_relative 'errors'
+
+module StudentGrades
+  # Консольне меню: читає введення користувача і показує результати.
+  # Розрахунки - у Gradebook, текст таблиць - у Report, тут лише діалог.
+  class Menu
+    YES_ANSWERS = %w[y yes т так].freeze
+    NO_ANSWERS = %w[n no н ні].freeze
+
+    def initialize(gradebook, report_path)
+      @gradebook = gradebook
+      @report_path = report_path
+    end
+
+    def run
+      loop do
+        puts
+        puts '--- Головне меню ---'
+        puts '1 - Усі студенти та оцінки'
+        puts '2 - Середній бал студентів'
+        puts '3 - Найвищий і найнижчий середній бал'
+        puts '4 - Середній бал за предметами'
+        puts '5 - Пошук студента за іменем'
+        puts '6 - Додати оцінку'
+        puts '7 - Редагувати оцінку'
+        puts '8 - Видалити оцінку'
+        puts '9 - Сформувати звіт у report.txt'
+        puts '0 - Вихід'
+        print 'Ваш вибір: '
+
+        choice = read_line
+        break if choice.nil? # кінець введення (Ctrl+Z / Ctrl+D)
+
+        case choice
+        when '1' then show_section('Усі студенти та оцінки',
+                                   Report.students_section(@gradebook, @gradebook.students))
+        when '2' then show_section('Середній бал студентів', Report.averages_section(@gradebook))
+        when '3' then show_section('Найвищий і найнижчий середній бал',
+                                   Report.best_worst_section(@gradebook))
+        when '4' then show_section('Середній бал за предметами', Report.subjects_section(@gradebook))
+        when '5' then run_action { search_student }
+        when '6' then run_action { add_grade }
+        when '7' then run_action { edit_grade }
+        when '8' then run_action { delete_grade }
+        when '9' then save_report
+        when '0' then break
+        else puts 'Немає такого пункту меню. Введіть число від 0 до 9.'
+        end
+      end
+
+      puts 'До побачення!'
+    end
+
+    private
+
+    # Виконує дію з блоку. Порожній рядок у будь-якому питанні скасовує дію
+    def run_action
+      yield
+    rescue InputCancelled
+      puts 'Дію скасовано.'
+    end
+
+    def show_section(title, lines)
+      puts
+      puts "--- #{title} ---"
+      puts lines
+    end
+
+    # --- Пошук ---
+
+    def search_student
+      puts
+      query = ask("Ім'я або його частина (порожній рядок - скасувати): ")
+      names = @gradebook.search(query)
+
+      if names.empty?
+        puts "Студентів, чиє ім'я містить «#{query}», не знайдено."
+        return
+      end
+
+      show_section("Знайдено студентів: #{names.size}", Report.students_section(@gradebook, names))
+    end
+
+    # --- Додавання, редагування, видалення ---
+
+    def add_grade
+      puts
+      puts '--- Нова оцінка (порожній рядок - скасувати) ---'
+      name = ask_valid("Ім'я студента: ") { |text| GradeRecord.check_name(text) }
+      subject = ask_valid('Предмет: ') { |text| GradeRecord.check_subject(text) }
+      grade = ask_grade('Оцінка (0-100): ')
+
+      new_student = @gradebook.records_of(name).empty?
+      record = @gradebook.add(name: name, subject: subject, grade: grade)
+
+      puts "Новий студент #{record.name} доданий до журналу." if new_student
+      puts "Оцінку додано і збережено: #{record.name}, #{record.subject}, #{record.grade}."
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+      puts 'Оцінку НЕ додано: журнал залишився таким, як був до цієї дії.'
+    end
+
+    def edit_grade
+      puts
+      puts '--- Редагування оцінки (порожній рядок - скасувати) ---'
+      record = choose_record
+      return if record.nil?
+
+      new_grade = ask_grade("Нова оцінка замість #{record.grade} (0-100): ")
+      if new_grade == record.grade
+        puts 'Оцінка не змінилась, зберігати нічого.'
+        return
+      end
+
+      @gradebook.update(record, new_grade)
+      puts "Оцінку змінено і збережено: #{record.name}, #{record.subject}: " \
+           "#{record.grade} -> #{new_grade}."
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+      puts 'Оцінку НЕ змінено: журнал залишився таким, як був до цієї дії.'
+    end
+
+    def delete_grade
+      puts
+      puts '--- Видалення оцінки (порожній рядок - скасувати) ---'
+      record = choose_record
+      return if record.nil?
+
+      unless confirm?("Видалити оцінку #{record.name}, #{record.subject}, #{record.grade}? (y/n): ")
+        puts 'Видалення скасовано.'
+        return
+      end
+
+      @gradebook.delete(record)
+      puts 'Оцінку видалено, зміни збережено.'
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+      puts 'Оцінку НЕ видалено: журнал залишився таким, як був до цієї дії.'
+    end
+
+    # Питає ім'я студента і номер його оцінки. Повертає обраний запис або nil
+    def choose_record
+      if @gradebook.empty?
+        puts 'У журналі ще немає оцінок.'
+        return nil
+      end
+
+      records = ask_student_records
+      puts "Оцінки студента #{records.first.name}:"
+      records.each_with_index do |record, index|
+        puts "  #{index + 1}. #{record.subject} - #{record.grade}"
+      end
+
+      number = ask_number("Номер оцінки (1-#{records.size}): ", records.size)
+      records[number - 1]
+    end
+
+    # Питає ім'я, поки не знайдеться студент з таким іменем
+    def ask_student_records
+      loop do
+        name = ask("Ім'я студента: ")
+        records = @gradebook.records_of(name)
+        return records unless records.empty?
+
+        puts "Студента «#{name}» немає. У журналі: #{@gradebook.students.join(', ')}."
+      end
+    end
+
+    # --- Звіт ---
+
+    def save_report
+      text = Report.build(@gradebook)
+      Report.save(@report_path, text)
+
+      puts
+      puts text
+      puts "Звіт збережено у файл: #{@report_path}"
+    rescue FileError => e
+      puts "Помилка: #{e.message}"
+    end
+
+    # --- Введення ---
+
+    # Рядок без крайніх пробілів, або nil, якщо введення закінчилось
+    def read_line
+      input = $stdin.gets
+      return nil if input.nil?
+
+      input.strip
+    end
+
+    # Питання, на яке потрібна відповідь. Порожній рядок або кінець введення - скасування
+    def ask(prompt)
+      print prompt
+      input = read_line
+      raise InputCancelled if input.nil? || input.empty?
+
+      input
+    end
+
+    # Питає, поки перевірка з блоку не пройде. Блок повертає значення або
+    # викидає ValidationError - тоді показуємо помилку і питаємо ще раз
+    def ask_valid(prompt)
+      loop do
+        text = ask(prompt)
+        begin
+          return yield(text)
+        rescue ValidationError => e
+          puts "Помилка: #{e.message}."
+        end
+      end
+    end
+
+    def ask_grade(prompt)
+      ask_valid(prompt) { |text| GradeRecord.parse_grade(text) }
+    end
+
+    # Номер від 1 до max
+    def ask_number(prompt, max)
+      loop do
+        text = ask(prompt)
+        return text.to_i if text.match?(/\A\d+\z/) && text.to_i.between?(1, max)
+
+        puts "Помилка: введіть номер від 1 до #{max}."
+      end
+    end
+
+    def confirm?(prompt)
+      loop do
+        answer = ask(prompt).downcase
+        return true if YES_ANSWERS.include?(answer)
+        return false if NO_ANSWERS.include?(answer)
+
+        puts 'Введіть y (так) або n (ні).'
+      end
+    end
+  end
+end
+```
+
+### Приклад роботи
+
+Звіт `report.txt` для прикладу із завдання:
+
+```text
+ЗВІТ ПРО УСПІШНІСТЬ СТУДЕНТІВ
+Сформовано: 16.12.2026 15:34
+Файл даних: .../homework/lab06/data/grades.csv
+Оцінок: 6, студентів: 3, предметів: 2
+
+1. Оцінки студентів
+  Ivan (середній бал 81.50)
+    Math        85
+    Physics     78
+  Maria (середній бал 93.50)
+    Math        92
+    Physics     95
+  Oleg (середній бал 67.50)
+    Math        65
+    Physics     70
+
+2. Середній бал студентів
+  Ivan        81.50  (оцінок: 2)
+  Maria       93.50  (оцінок: 2)
+  Oleg        67.50  (оцінок: 2)
+
+3. Найвищий і найнижчий середній бал
+  Найвищий:  Maria (93.50)
+  Найнижчий: Oleg (67.50)
+
+4. Середній бал за предметами
+  Math        80.67  (оцінок: 3)
+  Physics     81.00  (оцінок: 3)
+```
+
+Додавання і редагування оцінки:
+
+```text
+--- Нова оцінка (порожній рядок - скасувати) ---
+Ім'я студента: Ivan1
+Помилка: некоректне поле «ім'я» "Ivan1": дозволено лише літери; слова розділяються одним пробілом, дефісом або апострофом.
+Ім'я студента: ivan
+Предмет: Math
+Оцінка (0-100): 101
+Помилка: оцінка має бути цілим числом від 0 до 100 (отримано: 101).
+Оцінка (0-100): 90
+Оцінку додано і збережено: Ivan, Math, 90.
+
+--- Редагування оцінки (порожній рядок - скасувати) ---
+Ім'я студента: Petro
+Студента «Petro» немає. У журналі: Ivan, Maria, Oleg.
+Ім'я студента: Oleg
+Оцінки студента Oleg:
+  1. Math - 65
+  2. Physics - 70
+Номер оцінки (1-2): 2
+Нова оцінка замість 70 (0-100): 80
+Оцінку змінено і збережено: Oleg, Physics: 70 -> 80.
+```
+
+Запуск з файлом, у якому є некоректні рядки (`ruby main.rb data/grades_with_errors.csv`):
+
+```text
+=== Аналіз успішності студентів ===
+У файлі .../data/grades_with_errors.csv некоректних рядків: 6
+  - рядок 3: оцінка має бути цілим числом від 0 до 100 (отримано: 920)
+  - рядок 4: немає поля «ім'я»
+  - рядок 5: оцінка має бути цілим числом (отримано: "abc")
+  - рядок 6: забагато значень (4), очікується 3
+  - рядок 7: некоректне поле «ім'я» "Oleg123": дозволено лише літери; слова розділяються одним пробілом, дефісом або апострофом
+  - рядок 8: немає оцінки
+Коректних оцінок: 2.
+Можна працювати без некоректних рядків, але під час першого збереження змін
+(додавання, редагування чи видалення оцінки) вони будуть видалені з файла.
+Продовжити без них? (y/n): n
+Роботу завершено, файл не змінено. Виправте рядки і запустіть програму знову.
+```
+
+### Запуск
+
+```bash
+cd homework/lab06
+ruby main.rb
+ruby main.rb data/grades_with_errors.csv
+```
+
+---
+
+**Останнє оновлення:** 16.12.2026

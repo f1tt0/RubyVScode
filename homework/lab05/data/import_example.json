@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2026-12-01",
+    "amount_in_kopecks": 12550,
+    "category": "food",
+    "description": "Продукти в супермаркеті"
+  },
+  {
+    "date": "2026-12-01",
+    "amount_in_kopecks": 3000,
+    "category": "transport",
+    "description": "Проїзний на тиждень"
+  },
+  {
+    "date": "2026-12-05",
+    "amount_in_kopecks": 45000,
+    "category": "study",
+    "description": "Підручник з Ruby"
+  },
+  {
+    "date": "2026-12-10",
+    "amount_in_kopecks": 45000,
+    "category": "entertainment",
+    "description": "Квитки на концерт"
+  }
+]

@@ -1,26 +1,13 @@
 # Гра «Судоку» 4x4
 # Поле 4x4 поділене на чотири блоки 2x2.
 # Порожня клітинка позначається нулем, на екрані виводиться як "."
+# Кожна гра починається з нового випадкового поля.
 
 SIZE = 4
 BLOCK = 2
+EMPTY_CELLS = 8 # скільки клітинок залишити порожніми для гравця
 
-# Початкове поле (0 - порожня клітинка)
-START_BOARD = [
-  [1, 0, 0, 4],
-  [0, 4, 1, 0],
-  [2, 0, 0, 3],
-  [0, 3, 2, 0]
-]
-
-# Правильний розв'язок (для перевірки, що поле задане коректно)
-# 1 2 | 3 4
-# 3 4 | 1 2
-# ----+----
-# 2 1 | 4 3
-# 4 3 | 2 1
-
-# 1. Створює копію поля, щоб не змінювати START_BOARD
+# 1. Створює копію поля, щоб не змінювати початкове поле
 def copy_board(board)
   board.map { |row| row.dup }
 end
@@ -45,8 +32,8 @@ def print_board(board)
 end
 
 # 3. Чи є клітинка початковою (її змінювати не можна)
-def fixed_cell?(row, col)
-  START_BOARD[row][col] != 0
+def fixed_cell?(start_board, row, col)
+  start_board[row][col] != 0
 end
 
 # 4. Чи є число в рядку (крім самої клітинки)
@@ -79,9 +66,66 @@ def in_block?(board, row, col, num)
   false
 end
 
-# 7. Перевіряє хід. Повертає текст помилки або nil, якщо хід правильний
-def check_move(board, row, col, num)
-  return "Цю клітинку змінювати не можна - це початкове число." if fixed_cell?(row, col)
+# 7. Повертає числа, які можна поставити в клітинку за правилами
+def allowed_numbers(board, row, col)
+  (1..SIZE).select do |num|
+    !in_row?(board, row, col, num) &&
+      !in_col?(board, row, col, num) &&
+      !in_block?(board, row, col, num)
+  end
+end
+
+# 8. Один раз пробує заповнити все поле випадковими числами.
+# Іде по клітинках зліва направо, зверху вниз і в кожну ставить
+# випадкове число з тих, що підходять за правилами.
+# Якщо для клітинки не лишилось жодного числа - повертає nil (глухий кут).
+def try_fill_board
+  board = Array.new(SIZE) { Array.new(SIZE, 0) }
+
+  (0...SIZE).each do |r|
+    (0...SIZE).each do |c|
+      options = allowed_numbers(board, r, c)
+      return nil if options.empty?
+
+      board[r][c] = options.sample
+    end
+  end
+  board
+end
+
+# 9. Генерує повністю заповнене правильне поле.
+# Повторює спроби, доки одна не вдасться.
+def generate_solution
+  loop do
+    board = try_fill_board
+    return board if board
+  end
+end
+
+# 10. Робить EMPTY_CELLS випадкових клітинок порожніми
+def remove_cells(board)
+  cells = []
+  (0...SIZE).each do |r|
+    (0...SIZE).each do |c|
+      cells << [r, c]
+    end
+  end
+
+  cells.shuffle.first(EMPTY_CELLS).each do |r, c|
+    board[r][c] = 0
+  end
+end
+
+# 11. Створює нове випадкове поле для гри
+def generate_board
+  board = generate_solution
+  remove_cells(board)
+  board
+end
+
+# 12. Перевіряє хід. Повертає текст помилки або nil, якщо хід правильний
+def check_move(start_board, board, row, col, num)
+  return "Цю клітинку змінювати не можна - це початкове число." if fixed_cell?(start_board, row, col)
   return nil if num == 0 # 0 - очистити клітинку
   return "Число #{num} вже є в рядку #{row + 1}." if in_row?(board, row, col, num)
   return "Число #{num} вже є в стовпці #{col + 1}." if in_col?(board, row, col, num)
@@ -90,7 +134,7 @@ def check_move(board, row, col, num)
   nil
 end
 
-# 8. Перевіряє перемогу: усі клітинки заповнені і правила не порушені
+# 13. Перевіряє перемогу: усі клітинки заповнені і правила не порушені
 def win?(board)
   (0...SIZE).each do |r|
     (0...SIZE).each do |c|
@@ -104,7 +148,7 @@ def win?(board)
   true
 end
 
-# 9. Розбирає введений рядок "рядок стовпець число".
+# 14. Розбирає введений рядок "рядок стовпець число".
 # Повертає [row, col, num] (індекси з нуля) або nil, якщо введення некоректне
 def parse_input(input)
   parts = input.split
@@ -125,7 +169,7 @@ def parse_input(input)
   [row - 1, col - 1, num]
 end
 
-# 10. Виводить підказку з командами
+# 15. Виводить підказку з командами
 def print_help
   puts "Команди:"
   puts "  рядок стовпець число  - зробити хід, наприклад: 1 2 3"
@@ -135,12 +179,12 @@ def print_help
   puts "  q                     - завершити гру"
 end
 
-# 11. Виводить статистику
+# 16. Виводить статистику
 def print_stats(moves, errors)
   puts "Ходів: #{moves}, помилок: #{errors}"
 end
 
-# 12. Скасовує останній хід
+# 17. Скасовує останній хід
 def undo_move(board, history)
   if history.empty?
     puts "Немає ходів для скасування."
@@ -152,9 +196,10 @@ def undo_move(board, history)
   puts "Останній хід скасовано."
 end
 
-# 13. Головний цикл гри
+# 18. Головний цикл гри
 def play
-  board = copy_board(START_BOARD)
+  start_board = generate_board # нове випадкове поле
+  board = copy_board(start_board)
   history = [] # тут зберігаємо [рядок, стовпець, старе значення]
   moves = 0
   errors = 0
@@ -196,7 +241,7 @@ def play
     end
 
     row, col, num = move
-    error = check_move(board, row, col, num)
+    error = check_move(start_board, board, row, col, num)
     if error
       puts "Помилка: #{error}"
       errors += 1

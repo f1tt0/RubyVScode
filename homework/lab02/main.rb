@@ -3,14 +3,14 @@ def parse_cake(cake_str)
   rows = cake_str.strip.split("\n").map { |row| row.strip }
   height = rows.size
   width = rows.first.size
-  
+
   raisins = []
   rows.each_with_index do |row, r|
     row.chars.each_with_index do |char, c|
       raisins << [r, c] if char == 'o' || char == 'о'
     end
   end
-  
+
   { height: height, width: width, raisins: raisins, n: raisins.size }
 end
 
@@ -60,7 +60,7 @@ end
 def solve_cake(cake_str)
   data = parse_cake(cake_str)
   target_area = (data[:height] * data[:width]) / data[:n]
-  
+
   pieces = cut_rect(0, 0, data[:height], data[:width], target_area, data[:raisins])
   return [] unless pieces
 
