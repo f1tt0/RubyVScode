@@ -23,6 +23,7 @@
 | 5 | ExpenseTracker: облік витрат | ✅ Виконано | [lab05](./homework/lab05) |
 | 6 | Аналіз успішності студентів (CSV) | ✅ Виконано | [lab06](./homework/lab06) |
 | 7 | Обробка замовлень: Block, Proc, Lambda | ✅ Виконано | [lab07](./homework/lab07) |
+| 8 | Валідація користувачів: Lambda та замикання | ✅ Виконано | [lab08](./homework/lab08) |
 
 ### Позначення статусів
 
@@ -79,10 +80,14 @@ RubyVScode/
 │   │       ├── gradebook.rb
 │   │       ├── menu.rb
 │   │       └── report.rb
-│   └── lab07/
+│   ├── lab07/
+│   │   ├── main.rb
+│   │   └── lib/
+│   │       └── orders.rb
+│   └── lab08/
 │       ├── main.rb
 │       └── lib/
-│           └── orders.rb
+│           └── validation.rb
 └── kr(variant3)/
     ├── readme.md
     ├── main.rb
@@ -115,6 +120,7 @@ ruby --version
 | 5 | `cd homework/lab05`<br>`ruby main.rb` |
 | 6 | `cd homework/lab06`<br>`ruby main.rb`<br>`ruby main.rb data/grades_with_errors.csv` |
 | 7 | `cd homework/lab07`<br>`ruby main.rb` |
+| 8 | `cd homework/lab08`<br>`ruby main.rb` |
 
 
 ## 📚 Опис лабораторних робіт
@@ -3710,6 +3716,345 @@ ORDERS заморожений: true, кожне замовлення замор�
 
 ```bash
 cd homework/lab07
+ruby main.rb
+```
+
+---
+
+## Лабораторна робота №8: Валідація користувачів (Lambda, замикання)
+
+### Завдання
+Розробити універсальну систему перевірки даних користувачів: власні правила валідації, їх комбінування і звіт про знайдені помилки.
+
+1. **Правила валідації (Lambda):** ім'я — рядок від 3 до 30 символів; вік — ціле число від 18 до 100; email — базова перевірка формату; пароль — мінімум 8 символів, хоча б одна цифра і велика літера.
+2. **Універсальний валідатор** `validate(value, rules)`: перевіряє значення всіма правилами й повертає масив повідомлень про помилки.
+3. **Власні правила:** `create_min_length_validator(length)` повертає лямбду, яка через замикання пам'ятає `length`.
+4. **Валідація користувачів** `validate_user(user, validators)`: повертає Hash з помилками для кожного поля, наприклад `{ name: [], age: ["Вік повинен бути від 18 до 100"], email: ["Некоректний email"] }`.
+5. **Обробка результатів** `process_users(users)`: приймає блок і передає в нього кожного користувача.
+6. **Умовна валідація:** для користувачів молодше 21 року поле `parent_email` обов'язкове.
+
+Обмеження: обов'язково Block, Proc і Lambda; хоча б одне правило через замикання; без сторонніх бібліотек; не зупиняти перевірку після першої помилки; не змінювати початкові дані.
+
+### Структура програми
+
+| Файл | Призначення |
+|---|---|
+| `lib/validation.rb` | модуль `UserValidation`: правила, фабрики правил, `validate`, `validate_user`, `process_users` |
+| `main.rb` | 7 тестових користувачів і виведення звіту |
+
+### Як виконано вимоги
+
+**Правило — це лямбда.** Вона приймає значення і повертає `nil`, якщо все гаразд, або текст помилки. Тому правила складаються в масиви, а `validate` просто викликає всі підряд:
+
+```ruby
+rules.map { |rule| rule.call(value) }.compact
+```
+
+`map` викликає **кожне** правило, тож перевірка не зупиняється на першій помилці, а `compact` прибирає `nil` від правил без помилок. Наприклад, пароль `abc` отримує одразу три повідомлення: про довжину, цифру і велику літеру.
+
+**Порожні поля.** Порожнє значення (`nil` або рядок з пробілів) перевіряє лише правило `REQUIRED`, а решта правил його пропускає. Так для відсутнього поля буде одна зрозуміла помилка «Поле обов'язкове», а не кілька.
+
+**Замикання.** `create_min_length_validator(length)` створює лямбду всередині методу. Метод завершується, а лямбда й далі «пам'ятає» `length`, з яким її створили: `create_min_length_validator(3)` і `create_min_length_validator(10)` — два різні правила. Друге замикання, `create_format_validator(pattern, message)`, пам'ятає регулярний вираз і текст помилки. З нього зроблено правило email і два правила пароля (цифра, велика літера), тож перевірка «рядок відповідає шаблону» не дублюється.
+
+**Типи.** Вік `"30"` (рядок) або `25.5` не проходить: потрібен саме `Integer`. Ім'я з одних пробілів вважається порожнім. Велика літера в паролі перевіряється через `[[:upper:]]`, тому підходить і кирилиця.
+
+**`validate_user`** проходить по хешу `USER_VALIDATORS` (поле → масив правил) і збирає новий Hash поле → масив помилок.
+
+**Умовна валідація.** `CONDITIONAL_VALIDATORS` — масив хешів `{ field:, condition:, rules: }`, де `condition` — лямбда, яка отримує всього користувача. Для `parent_email` умова «вік — ціле число менше 21». Якщо умова справджується, поле перевіряється правилами `REQUIRED` і `EMAIL_RULE`, інакше помилок для нього немає. Нову умову можна додати ще одним хешем, не змінюючи `validate_user`.
+
+**Block і Proc.** `process_users` передає кожного користувача в блок через `yield` і повертає масив результатів блоку. У `main.rb` його викликано двічі:
+- зі збереженим `Proc` (`process_users(USERS, &print_report)`, де `&` перетворює Proc на блок): він виводить звіт і повертає `true` або `false`, з чого рахується кількість правильних користувачів;
+- зі звичайним блоком `do ... end`: він збирає імена користувачів з помилками.
+
+**Початкові дані не змінюються.** Методи лише читають `user[...]` і створюють нові хеші й масиви. Масив `USERS` і кожен користувач заморожені (`freeze`): спроба їх змінити викинула б `FrozenError`.
+
+**`return` у лямбді** виходить лише з самої лямбди (у правилах це ранній вихід для порожнього значення). У Proc `return` вийшов би з методу, де Proc створено, тому правила зроблено саме лямбдами.
+
+### Реалізація
+
+#### Валідація (`homework/lab08/lib/validation.rb`)
+
+```ruby
+# Універсальна система перевірки даних користувачів.
+#
+# Правило валідації - це лямбда: приймає значення і повертає
+#   nil     - якщо значення правильне;
+#   рядок   - текст помилки, якщо неправильне.
+# Тому правила легко складати в масиви і перевіряти всі підряд.
+#
+# Порожнє значення (nil або рядок з пробілів) перевіряє лише правило REQUIRED.
+# Решта правил порожнє значення пропускають - так для відсутнього поля
+# буде одна зрозуміла помилка "Поле обов'язкове", а не п'ять різних.
+#
+# Нічого не змінюємо у вхідних даних: лише читаємо user[...] і створюємо нові хеші й масиви.
+module UserValidation
+  # Чи значення порожнє: nil або рядок, що складається з пробілів
+  def self.blank?(value)
+    value.nil? || (value.is_a?(String) && value.strip.empty?)
+  end
+
+  # ---------- 3. Власні правила через замикання (Closure) ----------
+
+  # Повертає лямбду, яка перевіряє мінімальну довжину рядка.
+  # Замикання: лямбда створюється всередині методу і "запам'ятовує" length.
+  # Метод уже завершився, а лямбда й далі бачить те length, з яким її створили:
+  # create_min_length_validator(8) і create_min_length_validator(3) - два різні правила.
+  def self.create_min_length_validator(length)
+    lambda do |value|
+      return nil if blank?(value) # return у лямбді виходить лише з лямбди
+      return 'Значення повинно бути рядком' unless value.is_a?(String)
+
+      "Мінімум #{length} символів" if value.length < length
+    end
+  end
+
+  # Ще одне правило-замикання: перевірка рядка регулярним виразом.
+  # Запам'ятовує pattern і message, тому з одного методу виходять правила
+  # для email, цифри в паролі, великої літери в паролі - без повторення коду.
+  def self.create_format_validator(pattern, message)
+    lambda do |value|
+      return nil if blank?(value)
+
+      message unless value.is_a?(String) && pattern.match?(value)
+    end
+  end
+
+  # ---------- 1. Правила валідації (Lambda) ----------
+
+  REQUIRED = ->(value) { "Поле обов'язкове" if blank?(value) }
+
+  # Ім'я - рядок від 3 до 30 символів (крайні пробіли не рахуються)
+  NAME_RULE = lambda do |value|
+    return nil if blank?(value)
+    return "Ім'я повинно бути рядком" unless value.is_a?(String)
+
+    "Ім'я повинно містити від 3 до 30 символів" unless value.strip.length.between?(3, 30)
+  end
+
+  # Вік - ціле число від 18 до 100. "25" (рядок) і 25.5 не підходять
+  AGE_RULE = lambda do |value|
+    return nil if blank?(value)
+    return 'Вік повинен бути цілим числом' unless value.is_a?(Integer)
+
+    'Вік повинен бути від 18 до 100' unless value.between?(18, 100)
+  end
+
+  # Email - базова перевірка: щось@щось.щось, без пробілів і другого @
+  EMAIL_RULE = create_format_validator(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/, 'Некоректний email')
+
+  # Пароль - кілька правил, щоб показати ВСІ проблеми одразу, а не лише першу.
+  # [[:upper:]] - велика літера будь-якої абетки, зокрема кирилиці
+  PASSWORD_RULES = [
+    create_min_length_validator(8),
+    create_format_validator(/\d/, 'Пароль повинен містити хоча б одну цифру'),
+    create_format_validator(/[[:upper:]]/, 'Пароль повинен містити хоча б одну велику літеру')
+  ].freeze
+
+  # Набір правил для кожного поля користувача
+  USER_VALIDATORS = {
+    name: [REQUIRED, NAME_RULE],
+    age: [REQUIRED, AGE_RULE],
+    email: [REQUIRED, EMAIL_RULE],
+    password: [REQUIRED] + PASSWORD_RULES
+  }.freeze
+
+  # ---------- 6. Умовна валідація ----------
+
+  # Правила, які діють лише за певної умови. condition - лямбда, що отримує
+  # всього користувача і вирішує, чи потрібно перевіряти поле.
+  # Нову умову додаємо ще одним хешем у масив, не змінюючи validate_user.
+  CONDITIONAL_VALIDATORS = [
+    {
+      field: :parent_email,
+      # молодше 21 року - потрібен email батьків
+      condition: ->(user) { user[:age].is_a?(Integer) && user[:age] < 21 },
+      rules: [REQUIRED, EMAIL_RULE]
+    }
+  ].freeze
+
+  # ---------- 2. Універсальний валідатор ----------
+
+  # Перевіряє значення ВСІМА правилами (не зупиняється на першій помилці)
+  # і повертає масив повідомлень про помилки. Порожній масив - помилок немає.
+  # map збирає результати всіх правил, compact прибирає nil (правила без помилок).
+  def self.validate(value, rules)
+    rules.map { |rule| rule.call(value) }.compact
+  end
+
+  # ---------- 4. Валідація користувачів ----------
+
+  # Повертає новий Hash: поле => масив помилок цього поля.
+  def self.validate_user(user, validators = USER_VALIDATORS, conditional = CONDITIONAL_VALIDATORS)
+    errors = {}
+
+    validators.each do |field, rules|
+      errors[field] = validate(user[field], rules)
+    end
+
+    # умовне поле перевіряється лише тоді, коли його умова справджується
+    conditional.each do |item|
+      field = item[:field]
+      errors[field] = item[:condition].call(user) ? validate(user[field], item[:rules]) : []
+    end
+
+    errors
+  end
+
+  # Чи немає жодної помилки в результаті validate_user
+  def self.valid?(errors)
+    errors.values.all? { |messages| messages.empty? }
+  end
+
+  # ---------- 5. Обробка результатів (Block) ----------
+
+  # Передає в блок кожного користувача і повертає масив результатів блоку.
+  # Що робити з користувачем - вирішує блок.
+  def self.process_users(users)
+    raise ArgumentError, 'process_users потребує блок' unless block_given?
+
+    users.map { |user| yield(user) }
+  end
+end
+```
+
+#### Демонстрація (`homework/lab08/main.rb`)
+
+```ruby
+# Лабораторна робота 8: універсальна система перевірки даних користувачів
+# Block, Proc, Lambda і замикання. Запуск: ruby main.rb
+
+require_relative 'lib/validation'
+
+# Початкові дані. freeze забороняє їх змінювати: якщо якийсь метод спробує
+# змінити користувача чи масив, Ruby викине FrozenError
+USERS = [
+  { name: 'Anna Kovalenko', age: 25, email: 'anna@example.com', password: 'Secret123' },
+  { name: 'Ivan', age: 19, email: 'ivan@school.ua', password: 'Qwerty2026',
+    parent_email: 'mama@example.com' },
+  { name: 'Ol', age: 16, email: 'oleg-at-mail.com', password: 'abc' },
+  { name: 'Maria', age: 20, email: 'maria@uni.edu', password: 'password', parent_email: 'tato@' },
+  { name: '   ', age: '30', email: 'test@test', password: 'ДовгийПароль1' },
+  { name: 'Petro Petrenko', age: 101, password: 'NoDigitsHere' },
+  { name: 'Sofia', age: 45, email: 'sofia@mail.com', password: 'Sofia2000' }
+].map { |user| user.freeze }.freeze
+
+FIELD_NAMES = {
+  name: "Ім'я",
+  age: 'Вік',
+  email: 'Email',
+  password: 'Пароль',
+  parent_email: 'Email батьків'
+}.freeze
+
+# Proc для виведення звіту про одного користувача.
+# Його передаємо в process_users замість блоку: &print_report перетворює Proc на блок
+print_report = Proc.new do |user|
+  errors = UserValidation.validate_user(user)
+  title = UserValidation.blank?(user[:name]) ? '(без імені)' : user[:name].strip
+
+  puts
+  if UserValidation.valid?(errors)
+    puts "#{title}: усі дані правильні"
+  else
+    puts "#{title}: знайдено помилки"
+    errors.each do |field, messages|
+      next if messages.empty?
+
+      puts "  #{FIELD_NAMES[field]}: #{messages.join('; ')}"
+    end
+  end
+
+  UserValidation.valid?(errors) # результат для підрахунку правильних
+end
+
+puts '=== Перевірка користувачів ==='
+results = UserValidation.process_users(USERS, &print_report)
+
+puts
+puts "Правильних користувачів: #{results.count(true)} з #{USERS.size}"
+
+# Той самий process_users зі звичайним блоком: збираємо імена користувачів з помилками
+names_with_errors = UserValidation.process_users(USERS) do |user|
+  user[:name].to_s.strip unless UserValidation.valid?(UserValidation.validate_user(user))
+end
+puts "З помилками: #{names_with_errors.compact.map { |name| name.empty? ? '(без імені)' : name }.join(', ')}"
+
+# ---------- Результат validate_user як Hash (у форматі з завдання) ----------
+
+puts
+puts '=== Результат validate_user для користувача Ol ==='
+p UserValidation.validate_user(USERS[2])
+
+# ---------- Універсальний validate і замикання ----------
+
+puts
+puts '=== validate з власним набором правил ==='
+min3 = UserValidation.create_min_length_validator(3)
+min10 = UserValidation.create_min_length_validator(10)
+# min3 і min10 - різні лямбди: кожна пам'ятає своє length
+p UserValidation.validate('Ruby', [min3, min10])
+p UserValidation.validate('abc', [UserValidation::REQUIRED] + UserValidation::PASSWORD_RULES)
+
+# ---------- Перевірка початкових даних ----------
+
+puts
+puts '=== Перевірка початкових даних ==='
+puts "USERS заморожений: #{USERS.frozen?}, кожен користувач заморожений: " \
+     "#{USERS.all? { |user| user.frozen? }}"
+puts "Ім'я третього користувача не змінилось: #{USERS[2][:name].inspect}"
+```
+
+### Приклад роботи
+
+```text
+=== Перевірка користувачів ===
+
+Anna Kovalenko: усі дані правильні
+
+Ivan: усі дані правильні
+
+Ol: знайдено помилки
+  Ім'я: Ім'я повинно містити від 3 до 30 символів
+  Вік: Вік повинен бути від 18 до 100
+  Email: Некоректний email
+  Пароль: Мінімум 8 символів; Пароль повинен містити хоча б одну цифру; Пароль повинен містити хоча б одну велику літеру
+  Email батьків: Поле обов'язкове
+
+Maria: знайдено помилки
+  Пароль: Пароль повинен містити хоча б одну цифру; Пароль повинен містити хоча б одну велику літеру
+  Email батьків: Некоректний email
+
+(без імені): знайдено помилки
+  Ім'я: Поле обов'язкове
+  Вік: Вік повинен бути цілим числом
+  Email: Некоректний email
+
+Petro Petrenko: знайдено помилки
+  Вік: Вік повинен бути від 18 до 100
+  Email: Поле обов'язкове
+  Пароль: Пароль повинен містити хоча б одну цифру
+
+Sofia: усі дані правильні
+
+Правильних користувачів: 3 з 7
+З помилками: Ol, Maria, (без імені), Petro Petrenko
+
+=== Результат validate_user для користувача Ol ===
+{name: ["Ім'я повинно містити від 3 до 30 символів"], age: ["Вік повинен бути від 18 до 100"], email: ["Некоректний email"], password: ["Мінімум 8 символів", "Пароль повинен містити хоча б одну цифру", "Пароль повинен містити хоча б одну велику літеру"], parent_email: ["Поле обов'язкове"]}
+
+=== validate з власним набором правил ===
+["Мінімум 10 символів"]
+["Мінімум 8 символів", "Пароль повинен містити хоча б одну цифру", "Пароль повинен містити хоча б одну велику літеру"]
+
+=== Перевірка початкових даних ===
+USERS заморожений: true, кожен користувач заморожений: true
+Ім'я третього користувача не змінилось: "Ol"
+```
+
+### Запуск
+
+```bash
+cd homework/lab08
 ruby main.rb
 ```
 
