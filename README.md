@@ -22,6 +22,7 @@
 | 4 | Гра «Морський бій» | ✅ Виконано | [lab04](./homework/lab04) |
 | 5 | ExpenseTracker: облік витрат | ✅ Виконано | [lab05](./homework/lab05) |
 | 6 | Аналіз успішності студентів (CSV) | ✅ Виконано | [lab06](./homework/lab06) |
+| 7 | Обробка замовлень: Block, Proc, Lambda | ✅ Виконано | [lab07](./homework/lab07) |
 
 ### Позначення статусів
 
@@ -66,18 +67,22 @@ RubyVScode/
 │   │       ├── json_file.rb
 │   │       ├── menu.rb
 │   │       └── tracker.rb
-│   └── lab06/
+│   ├── lab06/
+│   │   ├── main.rb
+│   │   ├── data/
+│   │   │   ├── grades.csv
+│   │   │   └── grades_with_errors.csv
+│   │   └── lib/
+│   │       ├── errors.rb
+│   │       ├── grade_file.rb
+│   │       ├── grade_record.rb
+│   │       ├── gradebook.rb
+│   │       ├── menu.rb
+│   │       └── report.rb
+│   └── lab07/
 │       ├── main.rb
-│       ├── data/
-│       │   ├── grades.csv
-│       │   └── grades_with_errors.csv
 │       └── lib/
-│           ├── errors.rb
-│           ├── grade_file.rb
-│           ├── grade_record.rb
-│           ├── gradebook.rb
-│           ├── menu.rb
-│           └── report.rb
+│           └── orders.rb
 └── kr(variant3)/
     ├── readme.md
     ├── main.rb
@@ -109,6 +114,7 @@ ruby --version
 | 4 | `cd homework/lab04`<br>`ruby main.rb` |
 | 5 | `cd homework/lab05`<br>`ruby main.rb` |
 | 6 | `cd homework/lab06`<br>`ruby main.rb`<br>`ruby main.rb data/grades_with_errors.csv` |
+| 7 | `cd homework/lab07`<br>`ruby main.rb` |
 
 
 ## 📚 Опис лабораторних робіт
@@ -3349,4 +3355,364 @@ ruby main.rb data/grades_with_errors.csv
 
 ---
 
-**Останнє оновлення:** 16.12.2026
+## Лабораторна робота №7: Обробка замовлень (Block, Proc, Lambda)
+
+### Завдання
+Розробити систему обробки замовлень інтернет-магазину з фільтрацією, знижками та статистикою.
+
+Кожне замовлення містить `id`, `customer`, `amount`, `status` (`paid`, `pending`, `cancelled`) і `category` (`books`, `electronics`, `clothing`).
+
+1. **Фільтрація.** Метод `filter_orders(orders)` приймає блок з умовою і повертає відповідні замовлення.
+2. **Знижки.** Три лямбди: 10% для замовлень понад 1000, 5% для категорії `books`, 15% для `electronics`. Метод `apply_discount(order, rule)` застосовує передану лямбду і повертає оновлену копію замовлення.
+3. **Обробка.** Метод `process_orders(orders, operation)` приймає Proc і виконує операцію для кожного замовлення.
+4. **Статистика.** Кількість усіх замовлень, кількість оплачених, їхня загальна та середня вартість через `map`, `select`, `reduce`.
+
+Обмеження: обов'язково використати Block, Proc і Lambda; не змінювати початкові дані; без сторонніх бібліотек; без дублювання логіки.
+
+### Структура програми
+
+| Файл | Призначення |
+|---|---|
+| `lib/orders.rb` | модуль `OrderProcessing`: `filter_orders`, правила знижок, `apply_discount`, `process_orders`, `statistics` |
+| `main.rb` | початкові дані та демонстрація всіх можливостей |
+
+### Як виконано вимоги
+
+**Block — фільтрація.** `filter_orders` не знає, за якою умовою фільтрувати: умову передають блоком при виклику, а метод викликає його через `yield` всередині `select`. Без блоку метод викидає `ArgumentError`.
+
+```ruby
+OrderProcessing.filter_orders(ORDERS) { |order| order[:status] == 'paid' }
+```
+
+**Lambda — знижки.** Правило знижки — це лямбда, яка для замовлення повертає відсоток знижки (або `0`, якщо правило не підходить). Щоб не писати ту саму логіку тричі, усі три правила створює один метод `discount_rule(percent, condition)`, де `condition` — теж лямбда з умовою. `apply_discount` викликає правило через `rule.call(order)` і повертає новий хеш через `merge`: у ньому нова сума, початкова сума (`original_amount`) і відсоток знижки (`discount_percent`).
+
+**Proc — обробка.** `process_orders` викликає `operation.call(order)` для кожного замовлення і повертає масив результатів. Готові операції: `DESCRIBE` (текстовий опис) і `PRINT` (виведення на екран). `PRINT` використовує `DESCRIBE`, а не повторює його код. Будь-яку іншу операцію можна передати власним `Proc.new { ... }` або лямбдою.
+
+**Статистика.** Оплачені замовлення вибираються тим самим `filter_orders`. Далі `map` бере суми, `reduce` складає їх, а середнє дорівнює сумі, поділеній на кількість (для порожнього списку — `0`).
+
+**Початкові дані не змінюються.** `select`, `map` і `merge` створюють нові масиви та хеші. Крім того, масив `ORDERS` і кожне замовлення заморожені (`freeze`): якби якийсь метод спробував їх змінити, Ruby викинув би `FrozenError`.
+
+**Гроші в копійках.** `amount` — ціле число копійок (`120_000` = 1200.00 грн), як радили на лекції, щоб не було помилок округлення `Float`. Межа «понад 1000» — це `BIG_ORDER_LIMIT = 100_000` копійок. Знижка в копійках округлюється вниз.
+
+**Чим Proc відрізняється від Lambda.** Лямбда перевіряє кількість аргументів, а Proc — ні: Proc, викликаний з одним аргументом замість двох, отримає `nil` замість другого, а лямбда викине `ArgumentError`. Тому правила знижок зроблено лямбдами: помилка у виклику правила одразу стане помітною. Також `return` у лямбді виходить лише з лямбди, а в Proc — з методу, де Proc створено.
+
+### Реалізація
+
+#### Обробка замовлень (`homework/lab07/lib/orders.rb`)
+
+```ruby
+# Обробка замовлень інтернет-магазину: фільтрація, знижки, обробка, статистика.
+#
+# Замовлення - це хеш:
+#   { id: 1, customer: "Anna", amount: 120_000, status: "paid", category: "books" }
+# amount - сума в копійках (цілі числа, без Float), 120_000 = 1200.00 грн.
+#
+# Тут використано три види "шматків коду, які можна передати":
+#   Block  - код у { } або do...end при виклику методу, метод викликає його через yield;
+#   Proc   - блок, збережений у змінну/константу: Proc.new { |x| ... }, виклик proc.call(x);
+#   Lambda - "суворий" Proc: lambda { |x| ... } або ->(x) { ... }, виклик lambda.call(x).
+#
+# Методи нічого не змінюють у вхідних даних: select, map і merge створюють нові
+# масиви та хеші, а старі залишаються як були.
+module OrderProcessing
+  STATUSES = %w[paid pending cancelled].freeze
+  CATEGORIES = %w[books electronics clothing].freeze
+
+  # Межа для знижки на великі замовлення: 1000 грн у копійках
+  BIG_ORDER_LIMIT = 100_000
+
+  # ---------- 1. Фільтрація (Block) ----------
+
+  # Повертає замовлення, для яких блок повернув true.
+  # Сама умова не записана в методі - її передають блоком при виклику:
+  #   filter_orders(orders) { |order| order[:status] == "paid" }
+  def self.filter_orders(orders)
+    raise ArgumentError, 'filter_orders потребує блок з умовою' unless block_given?
+
+    orders.select { |order| yield(order) }
+  end
+
+  # ---------- 2. Знижки (Lambda) ----------
+
+  # Створює правило знижки. Правило - це лямбда, яка для замовлення повертає
+  # відсоток знижки: percent, якщо умова виконується, інакше 0.
+  # Один метод для всіх трьох правил - щоб не повторювати ту саму логіку тричі.
+  # condition - теж лямбда: приймає замовлення, повертає true або false.
+  def self.discount_rule(percent, condition)
+    ->(order) { condition.call(order) ? percent : 0 }
+  end
+
+  # 10% для замовлень понад 1000 грн
+  BIG_ORDER_DISCOUNT = discount_rule(10, ->(order) { order[:amount] > BIG_ORDER_LIMIT })
+
+  # 5% для категорії books
+  BOOKS_DISCOUNT = discount_rule(5, ->(order) { order[:category] == 'books' })
+
+  # 15% для категорії electronics
+  ELECTRONICS_DISCOUNT = discount_rule(15, ->(order) { order[:category] == 'electronics' })
+
+  # Застосовує правило і повертає НОВЕ замовлення (копію) з новою сумою.
+  # merge не змінює order, а створює новий хеш, тому вхідні дані залишаються цілими.
+  # Знижка в копійках округлюється вниз: 5% від 33_333 коп. = 1_666 коп.
+  def self.apply_discount(order, rule)
+    percent = rule.call(order)
+    discount = order[:amount] * percent / 100
+
+    order.merge(
+      amount: order[:amount] - discount,
+      original_amount: order[:amount],
+      discount_percent: percent
+    )
+  end
+
+  # ---------- 3. Обробка замовлень (Proc) ----------
+
+  # Виконує операцію (Proc) для кожного замовлення і повертає масив результатів.
+  # Що саме робити - вирішує той, хто передає operation.
+  def self.process_orders(orders, operation)
+    raise ArgumentError, 'operation має бути Proc або lambda' unless operation.is_a?(Proc)
+
+    orders.map { |order| operation.call(order) }
+  end
+
+  # Операція: текстовий опис замовлення
+  DESCRIBE = Proc.new do |order|
+    text = "##{order[:id]} #{order[:customer].ljust(8)} #{order[:category].ljust(12)} " \
+           "#{order[:status].ljust(10)} #{money(order[:amount]).rjust(13)}"
+
+    # якщо замовлення вже зі знижкою - дописуємо, яка була сума
+    if order[:discount_percent] && order[:discount_percent] > 0
+      text += "  (-#{order[:discount_percent]}% від #{money(order[:original_amount])})"
+    end
+    text
+  end
+
+  # Операція: вивести опис на екран. Використовує DESCRIBE, а не повторює його код
+  PRINT = Proc.new { |order| puts DESCRIBE.call(order) }
+
+  # ---------- 4. Статистика (map, select, reduce) ----------
+
+  def self.statistics(orders)
+    # оплачені беремо тим самим filter_orders, а не окремим select з тією ж умовою
+    paid = filter_orders(orders) { |order| order[:status] == 'paid' }
+
+    paid_amounts = paid.map { |order| order[:amount] }
+    paid_total = paid_amounts.reduce(0) { |sum, amount| sum + amount }
+
+    # середня сума в копійках, округлена до цілої копійки; без оплачених - 0
+    paid_average = paid.empty? ? 0 : (paid_total.to_f / paid.size).round
+
+    {
+      total_count: orders.size,
+      paid_count: paid.size,
+      paid_total: paid_total,
+      paid_average: paid_average
+    }
+  end
+
+  # 120_050 копійок -> "1200.50 грн"
+  def self.money(kopecks)
+    "#{kopecks / 100}.#{(kopecks % 100).to_s.rjust(2, '0')} грн"
+  end
+end
+```
+
+#### Демонстрація (`homework/lab07/main.rb`)
+
+```ruby
+# Лабораторна робота 7: обробка замовлень інтернет-магазину
+# Block, Proc і Lambda. Запуск: ruby main.rb
+
+require_relative 'lib/orders'
+
+# Початкові дані. freeze забороняє їх змінювати: якщо якийсь метод спробує
+# змінити замовлення чи масив, Ruby викине FrozenError.
+# Так перевіряємо вимогу "не змінювати початкові дані".
+ORDERS = [
+  { id: 1, customer: 'Anna',   amount: 120_000, status: 'paid',      category: 'electronics' },
+  { id: 2, customer: 'Ivan',   amount: 45_050,  status: 'pending',   category: 'books' },
+  { id: 3, customer: 'Maria',  amount: 250_000, status: 'paid',      category: 'clothing' },
+  { id: 4, customer: 'Oleg',   amount: 80_000,  status: 'cancelled', category: 'electronics' },
+  { id: 5, customer: 'Olena',  amount: 32_000,  status: 'paid',      category: 'books' },
+  { id: 6, customer: 'Petro',  amount: 150_000, status: 'paid',      category: 'books' },
+  { id: 7, customer: 'Sofia',  amount: 99_900,  status: 'pending',   category: 'electronics' }
+].map { |order| order.freeze }.freeze
+
+def section(title)
+  puts
+  puts "=== #{title} ==="
+end
+
+section 'Усі замовлення'
+OrderProcessing.process_orders(ORDERS, OrderProcessing::PRINT)
+
+# ---------- 1. Фільтрація: умова передається блоком ----------
+
+section 'Фільтр: оплачені (блок { status == "paid" })'
+paid = OrderProcessing.filter_orders(ORDERS) { |order| order[:status] == 'paid' }
+OrderProcessing.process_orders(paid, OrderProcessing::PRINT)
+
+section 'Фільтр: electronics дорожче 1000 грн (блок з двома умовами)'
+expensive_electronics = OrderProcessing.filter_orders(ORDERS) do |order|
+  order[:category] == 'electronics' && order[:amount] > OrderProcessing::BIG_ORDER_LIMIT
+end
+OrderProcessing.process_orders(expensive_electronics, OrderProcessing::PRINT)
+
+section 'Фільтр: замовлення клієнтів на літеру O'
+o_customers = OrderProcessing.filter_orders(ORDERS) { |order| order[:customer].start_with?('O') }
+OrderProcessing.process_orders(o_customers, OrderProcessing::PRINT)
+
+# ---------- 2. Знижки: правила - лямбди ----------
+
+rules = {
+  '10% для замовлень понад 1000 грн' => OrderProcessing::BIG_ORDER_DISCOUNT,
+  '5% для books' => OrderProcessing::BOOKS_DISCOUNT,
+  '15% для electronics' => OrderProcessing::ELECTRONICS_DISCOUNT
+}
+
+rules.each do |title, rule|
+  section "Знижка: #{title}"
+  # одна й та сама apply_discount працює з будь-яким правилом
+  discounted = ORDERS.map { |order| OrderProcessing.apply_discount(order, rule) }
+  OrderProcessing.process_orders(discounted, OrderProcessing::PRINT)
+end
+
+# ---------- 3. Обробка: Proc як операція ----------
+
+section 'Обробка: короткі описи (process_orders з власним Proc)'
+short_description = Proc.new { |order| "#{order[:customer]} - #{OrderProcessing.money(order[:amount])}" }
+descriptions = OrderProcessing.process_orders(ORDERS, short_description)
+puts descriptions.join('; ')
+
+section 'Обробка: лямбда теж підходить як операція'
+ids = OrderProcessing.process_orders(ORDERS, ->(order) { order[:id] })
+puts "id замовлень: #{ids.join(', ')}"
+
+# ---------- 4. Статистика ----------
+
+def print_statistics(stats)
+  puts "Усього замовлень:          #{stats[:total_count]}"
+  puts "Оплачених:                 #{stats[:paid_count]}"
+  puts "Сума оплачених:            #{OrderProcessing.money(stats[:paid_total])}"
+  puts "Середня сума оплаченого:   #{OrderProcessing.money(stats[:paid_average])}"
+end
+
+section 'Статистика'
+print_statistics(OrderProcessing.statistics(ORDERS))
+
+section 'Статистика без замовлень (порожній список)'
+print_statistics(OrderProcessing.statistics([]))
+
+# ---------- Різниця Proc і Lambda ----------
+
+section 'Різниця Proc і Lambda: кількість аргументів'
+proc_example = Proc.new { |a, b| "a=#{a.inspect}, b=#{b.inspect}" }
+lambda_example = ->(a, b) { "a=#{a.inspect}, b=#{b.inspect}" }
+
+puts "Proc з одним аргументом:   #{proc_example.call(1)}  (відсутній параметр стає nil)"
+begin
+  lambda_example.call(1)
+rescue ArgumentError => e
+  puts "Lambda з одним аргументом: ArgumentError - #{e.message}"
+end
+puts 'Тому правила знижок - лямбди: правило з неправильними аргументами одразу дасть помилку.'
+
+# ---------- Перевірка: початкові дані не змінились ----------
+
+section 'Перевірка початкових даних'
+puts "Сума замовлення #1 у ORDERS: #{OrderProcessing.money(ORDERS.first[:amount])} (без знижки)"
+puts "ORDERS заморожений: #{ORDERS.frozen?}, кожне замовлення заморожене: " \
+     "#{ORDERS.all? { |order| order.frozen? }}"
+```
+
+### Приклад роботи
+
+```text
+
+=== Усі замовлення ===
+#1 Anna     electronics  paid         1200.00 грн
+#2 Ivan     books        pending       450.50 грн
+#3 Maria    clothing     paid         2500.00 грн
+#4 Oleg     electronics  cancelled     800.00 грн
+#5 Olena    books        paid          320.00 грн
+#6 Petro    books        paid         1500.00 грн
+#7 Sofia    electronics  pending       999.00 грн
+
+=== Фільтр: оплачені (блок { status == "paid" }) ===
+#1 Anna     electronics  paid         1200.00 грн
+#3 Maria    clothing     paid         2500.00 грн
+#5 Olena    books        paid          320.00 грн
+#6 Petro    books        paid         1500.00 грн
+
+=== Фільтр: electronics дорожче 1000 грн (блок з двома умовами) ===
+#1 Anna     electronics  paid         1200.00 грн
+
+=== Фільтр: замовлення клієнтів на літеру O ===
+#4 Oleg     electronics  cancelled     800.00 грн
+#5 Olena    books        paid          320.00 грн
+
+=== Знижка: 10% для замовлень понад 1000 грн ===
+#1 Anna     electronics  paid         1080.00 грн  (-10% від 1200.00 грн)
+#2 Ivan     books        pending       450.50 грн
+#3 Maria    clothing     paid         2250.00 грн  (-10% від 2500.00 грн)
+#4 Oleg     electronics  cancelled     800.00 грн
+#5 Olena    books        paid          320.00 грн
+#6 Petro    books        paid         1350.00 грн  (-10% від 1500.00 грн)
+#7 Sofia    electronics  pending       999.00 грн
+
+=== Знижка: 5% для books ===
+#1 Anna     electronics  paid         1200.00 грн
+#2 Ivan     books        pending       427.98 грн  (-5% від 450.50 грн)
+#3 Maria    clothing     paid         2500.00 грн
+#4 Oleg     electronics  cancelled     800.00 грн
+#5 Olena    books        paid          304.00 грн  (-5% від 320.00 грн)
+#6 Petro    books        paid         1425.00 грн  (-5% від 1500.00 грн)
+#7 Sofia    electronics  pending       999.00 грн
+
+=== Знижка: 15% для electronics ===
+#1 Anna     electronics  paid         1020.00 грн  (-15% від 1200.00 грн)
+#2 Ivan     books        pending       450.50 грн
+#3 Maria    clothing     paid         2500.00 грн
+#4 Oleg     electronics  cancelled     680.00 грн  (-15% від 800.00 грн)
+#5 Olena    books        paid          320.00 грн
+#6 Petro    books        paid         1500.00 грн
+#7 Sofia    electronics  pending       849.15 грн  (-15% від 999.00 грн)
+
+=== Обробка: короткі описи (process_orders з власним Proc) ===
+Anna - 1200.00 грн; Ivan - 450.50 грн; Maria - 2500.00 грн; Oleg - 800.00 грн; Olena - 320.00 грн; Petro - 1500.00 грн; Sofia - 999.00 грн
+
+=== Обробка: лямбда теж підходить як операція ===
+id замовлень: 1, 2, 3, 4, 5, 6, 7
+
+=== Статистика ===
+Усього замовлень:          7
+Оплачених:                 4
+Сума оплачених:            5520.00 грн
+Середня сума оплаченого:   1380.00 грн
+
+=== Статистика без замовлень (порожній список) ===
+Усього замовлень:          0
+Оплачених:                 0
+Сума оплачених:            0.00 грн
+Середня сума оплаченого:   0.00 грн
+
+=== Різниця Proc і Lambda: кількість аргументів ===
+Proc з одним аргументом:   a=1, b=nil  (відсутній параметр стає nil)
+Lambda з одним аргументом: ArgumentError - wrong number of arguments (given 1, expected 2)
+Тому правила знижок - лямбди: правило з неправильними аргументами одразу дасть помилку.
+
+=== Перевірка початкових даних ===
+Сума замовлення #1 у ORDERS: 1200.00 грн (без знижки)
+ORDERS заморожений: true, кожне замовлення заморожене: true
+```
+
+### Запуск
+
+```bash
+cd homework/lab07
+ruby main.rb
+```
+
+---
+
+**Останнє оновлення:** 21.12.2026
