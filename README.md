@@ -24,6 +24,7 @@
 | 6 | Аналіз успішності студентів (CSV) | ✅ Виконано | [lab06](./homework/lab06) |
 | 7 | Обробка замовлень: Block, Proc, Lambda | ✅ Виконано | [lab07](./homework/lab07) |
 | 8 | Валідація користувачів: Lambda та замикання | ✅ Виконано | [lab08](./homework/lab08) |
+| 9 | EventBus: події, middleware, замикання | ✅ Виконано | [lab09](./homework/lab09) |
 
 ### Позначення статусів
 
@@ -84,10 +85,14 @@ RubyVScode/
 │   │   ├── main.rb
 │   │   └── lib/
 │   │       └── orders.rb
-│   └── lab08/
+│   ├── lab08/
+│   │   ├── main.rb
+│   │   └── lib/
+│   │       └── validation.rb
+│   └── lab09/
 │       ├── main.rb
 │       └── lib/
-│           └── validation.rb
+│           └── event_bus.rb
 └── kr(variant3)/
     ├── readme.md
     ├── main.rb
@@ -121,6 +126,7 @@ ruby --version
 | 6 | `cd homework/lab06`<br>`ruby main.rb`<br>`ruby main.rb data/grades_with_errors.csv` |
 | 7 | `cd homework/lab07`<br>`ruby main.rb` |
 | 8 | `cd homework/lab08`<br>`ruby main.rb` |
+| 9 | `cd homework/lab09`<br>`ruby main.rb` |
 
 
 ## 📚 Опис лабораторних робіт
@@ -4055,6 +4061,517 @@ USERS заморожений: true, кожен користувач заморо
 
 ```bash
 cd homework/lab08
+ruby main.rb
+```
+
+---
+
+## Лабораторна робота №9: EventBus — система обробки подій
+
+### Завдання
+Розробити систему обробки подій (EventBus) з підпискою на події, фільтрацією, middleware, обробкою помилок і збором статистики.
+
+1. **EventBus:** `subscribe(event, &block)` реєструє обробник і повертає унікальний ID; `publish(event, payload)` викликає всі обробники в порядку реєстрації; `unsubscribe(event, id)` видаляє обробник.
+2. **Middleware:** `use(middleware)` реєструє Proc/Lambda, яка отримує `payload` і `next_handler` і може змінити дані, передати їх далі або зупинити обробку. Порядок виконання зберігається.
+3. **Фільтрація:** `add_filter(event, predicate)` реєструє Lambda. Якщо хоча б один фільтр повертає `false`, подія не обробляється.
+4. **Обробка помилок:** `on_error(&block)` — обробник отримує назву події, помилку та ID підписника. Помилка одного підписника не зупиняє інших.
+5. **Замикання:** `create_rate_limiter(limit)` повертає Lambda з внутрішнім лічильником, що дозволяє не більше `limit` публікацій за весь час роботи програми.
+6. **Статистика:** `stats` повертає кількість опублікованих подій, успішних викликів обробників, помилок і відхилених подій (через Enumerable).
+
+Обмеження: без сторонніх бібліотек; обов'язково Block, Proc, Lambda і Closure; без глобальних змінних; дотримуватися порядку middleware; уникати дублювання коду.
+
+### Структура програми
+
+| Файл | Призначення |
+|---|---|
+| `lib/event_bus.rb` | клас `EventBus` і `EventBus.create_rate_limiter` |
+| `main.rb` | демонстрація: middleware, фільтри, обмежувач, помилки, відписка, статистика |
+
+### Як виконано вимоги
+
+**Шлях події в `publish`:**
+1. **Фільтри події.** Перевіряються через `all?`, який зупиняється на першому `false`. Тому решта фільтрів, зокрема обмежувач, для вже відхиленої події не викликаються і не витрачають свій ліміт. Результат — `:rejected`.
+2. **Middleware** у порядку реєстрації. Кожен вирішує, чи викликати `next_handler.call(payload)`. Якщо не викликав, результат — `:stopped`.
+3. **Підписники** в порядку реєстрації. Результат — `:delivered`.
+
+`publish` повертає один із цих статусів. Якщо помилка сталася в самому middleware, повертається `:failed`.
+
+**Порядок middleware.** Ланцюжок будується з кінця за допомогою `reduce`: останній middleware загортає фінальний крок (виклик підписників), передостанній загортає його і так далі. Тому викликаються вони в порядку реєстрації:
+
+```ruby
+@middlewares.reverse.reduce(final_step) do |next_handler, middleware|
+  ->(data) { middleware.call(data, next_handler) }
+end
+```
+
+**Зміна даних у middleware.** Middleware передає далі новий хеш (`payload.merge(source: 'web')`), а не змінює старий, тож дані, з якими викликали `publish`, лишаються незмінними. У демонстрації payload заморожений (`freeze`), і програма показує, що він не змінився.
+
+**Помилки.** Кожен підписник викликається у власному `begin/rescue`. Помилка записується в журнал і передається всім обробникам `on_error`: назва події, помилка, ID підписника (для помилки в middleware — `nil`). Інші підписники продовжують працювати. Якщо `on_error` не задано, програма пише попередження через `warn`.
+
+**Замикання.**
+- `create_rate_limiter(limit)`: лічильник `count` — локальна змінна методу. Метод завершився, а повернена лямбда й далі бачить і збільшує його при кожному виклику. У кожного обмежувача свій лічильник, а глобальні змінні не потрібні.
+- `publish`: лямбда `final_step` змінює локальну змінну `delivered`, і з неї видно, чи дійшла подія до підписників, чи її зупинив middleware.
+
+**Block, Proc, Lambda:**
+- блоки — обробники `subscribe` і `on_error` (`&block` зберігає блок як Proc);
+- Proc — middleware-логер у `main.rb`;
+- Lambda — фільтри, інші middleware, обмежувач і фінальний крок ланцюжка.
+
+**Статистика (Enumerable).** Кожна подія записується в журнал `@event_log` зі статусом, а кожен виклик підписника — у `@call_log` з позначкою успіху. `stats` рахує все через `count` з блоком, `map` і `tally`: опубліковані, доставлені, відхилені, зупинені, успішні виклики, помилки, а також кількість публікацій кожної події.
+
+**Без дублювання.**
+- Один метод `list_for` дає список і підписників, і фільтрів події.
+- Один `report_error` обробляє помилки підписників і middleware.
+- Один `count_events` рахує події з будь-яким статусом.
+
+**Перевірка аргументів.** Подія — непорожній рядок або символ (`'user_registered'` і `:user_registered` — та сама подія). `subscribe` і `on_error` без блоку, а також middleware чи фільтр, що не є Proc, дають `ArgumentError`. Відписка під час публікації не ламає цикл, бо підписники перебираються з копії списку.
+
+### Реалізація
+
+#### EventBus (`homework/lab09/lib/event_bus.rb`)
+
+```ruby
+# Шина подій (EventBus): підписка, фільтри, middleware, обробка помилок, статистика.
+#
+# Шлях однієї події в publish(event, payload):
+#   1. фільтри події (add_filter)  - хоч один повернув false -> подія відхилена;
+#   2. middleware (use) по черзі   - кожен може змінити payload, передати далі
+#                                    або зупинити обробку;
+#   3. підписники (subscribe)      - викликаються в порядку реєстрації;
+#                                    помилка одного не зупиняє інших.
+#
+# Block, Proc, Lambda і Closure:
+#   - обробник підписки та обробник помилок передаються блоком (&block)
+#     і зберігаються як Proc;
+#   - фільтри і middleware - Proc або Lambda;
+#   - create_rate_limiter повертає лямбду із замиканням (лічильник живе всередині неї).
+class EventBus
+  def initialize
+    @subscribers = {}    # подія => [{ id:, handler: }, ...] у порядку реєстрації
+    @filters = {}        # подія => [предикат, ...]
+    @middlewares = []    # спільні для всіх подій, у порядку реєстрації
+    @error_handlers = []
+    @next_id = 1
+
+    # Журнали для статистики: що сталося з кожною подією і з кожним викликом обробника
+    @event_log = []      # { event:, status: :delivered / :rejected / :stopped / :failed }
+    @call_log = []       # { event:, subscriber_id:, success: true / false }
+  end
+
+  # ---------- 5. Замикання ----------
+
+  # Повертає лямбду-фільтр, яка пропускає не більше limit публікацій.
+  # count - локальна змінна методу. Метод завершився, а лямбда її "пам'ятає"
+  # і змінює при кожному виклику: це і є замикання. Глобальна змінна не потрібна,
+  # а в кожного обмежувача свій лічильник.
+  def self.create_rate_limiter(limit)
+    unless limit.is_a?(Integer) && limit >= 0
+      raise ArgumentError, "limit має бути цілим числом >= 0 (отримано: #{limit.inspect})"
+    end
+
+    count = 0
+    lambda do |_payload|
+      count += 1
+      count <= limit
+    end
+  end
+
+  # ---------- 1. Підписка ----------
+
+  # Реєструє обробник (блок) для події і повертає його унікальний ID
+  def subscribe(event, &block)
+    raise ArgumentError, 'subscribe потребує блок-обробник' if block.nil?
+
+    id = @next_id
+    @next_id += 1
+    list_for(@subscribers, event) << { id: id, handler: block }
+    id
+  end
+
+  # Видаляє обробник. Повертає true, якщо такий був, і false, якщо ні
+  def unsubscribe(event, id)
+    list = list_for(@subscribers, event)
+    size_before = list.size
+    list.reject! { |subscriber| subscriber[:id] == id }
+    list.size < size_before
+  end
+
+  # Публікує подію. Повертає, що з нею сталося:
+  # :delivered - дійшла до підписників, :rejected - відхилена фільтром,
+  # :stopped - зупинена middleware, :failed - помилка в самому middleware.
+  def publish(event, payload)
+    key = event_key(event)
+
+    unless passes_filters?(key, payload)
+      return log_event(key, :rejected)
+    end
+
+    delivered = false
+    final_step = lambda do |data|
+      deliver(key, data)
+      delivered = true # замикання: лямбда змінює локальну змінну publish
+    end
+
+    begin
+      build_chain(final_step).call(payload)
+    rescue StandardError => e
+      # помилка в middleware: підписника немає, тому id = nil
+      report_error(key, e, nil)
+      return log_event(key, :failed)
+    end
+
+    log_event(key, delivered ? :delivered : :stopped)
+  end
+
+  # ---------- 2. Middleware ----------
+
+  # Middleware - Proc або Lambda з двома параметрами: (payload, next_handler).
+  # Щоб передати подію далі, він викликає next_handler.call(payload) - з тим самим
+  # або зміненим payload. Якщо не викликає - обробка зупиняється.
+  def use(middleware)
+    check_callable(middleware, 'middleware')
+    @middlewares << middleware
+    self
+  end
+
+  # ---------- 3. Фільтрація ----------
+
+  def add_filter(event, predicate)
+    check_callable(predicate, 'фільтр')
+    list_for(@filters, event) << predicate
+    self
+  end
+
+  # ---------- 4. Обробка помилок ----------
+
+  # Блок отримує (назва події, помилка, ID підписника)
+  def on_error(&block)
+    raise ArgumentError, 'on_error потребує блок' if block.nil?
+
+    @error_handlers << block
+    self
+  end
+
+  # ---------- 6. Статистика (Enumerable) ----------
+
+  def stats
+    {
+      published: @event_log.size,
+      delivered: count_events(:delivered),
+      rejected: count_events(:rejected),
+      stopped: count_events(:stopped),
+      successful_calls: @call_log.count { |call| call[:success] },
+      errors: @call_log.count { |call| !call[:success] } + count_events(:failed),
+      # скільки разів публікували кожну подію: { order_created: 3, ... }
+      by_event: @event_log.map { |entry| entry[:event] }.tally
+    }
+  end
+
+  private
+
+  # Назва події - символ: "order_created" і :order_created - та сама подія
+  def event_key(event)
+    unless (event.is_a?(Symbol) || event.is_a?(String)) && !event.to_s.strip.empty?
+      raise ArgumentError, "назва події має бути непорожнім рядком або символом (отримано: #{event.inspect})"
+    end
+
+    event.to_sym
+  end
+
+  # Список (підписників або фільтрів) для події; створює порожній, якщо його ще немає.
+  # Один метод для обох хешів - щоб не повторювати той самий код
+  def list_for(hash, event)
+    key = event_key(event)
+    hash[key] = [] unless hash.key?(key)
+    hash[key]
+  end
+
+  def check_callable(object, name)
+    raise ArgumentError, "#{name} має бути Proc або Lambda" unless object.is_a?(Proc)
+  end
+
+  # all? зупиняється на першому false: решта фільтрів (зокрема rate limiter)
+  # для вже відхиленої події не викликаються і не витрачають свій ліміт
+  def passes_filters?(key, payload)
+    list_for(@filters, key).all? { |predicate| predicate.call(payload) }
+  end
+
+  # Будує ланцюжок middleware навколо final_step.
+  # Ідемо з кінця: останній middleware загортає final_step, передостанній - його і т. д.
+  # Тому викликатися вони будуть у порядку реєстрації: перший, другий, ..., підписники.
+  def build_chain(final_step)
+    @middlewares.reverse.reduce(final_step) do |next_handler, middleware|
+      ->(data) { middleware.call(data, next_handler) }
+    end
+  end
+
+  # Викликає всіх підписників по черзі. Помилка одного не зупиняє інших.
+  # dup - копія списку: якщо обробник відпишеться під час publish, цикл не зламається
+  def deliver(key, data)
+    list_for(@subscribers, key).dup.each do |subscriber|
+      begin
+        subscriber[:handler].call(data)
+        @call_log << { event: key, subscriber_id: subscriber[:id], success: true }
+      rescue StandardError => e
+        @call_log << { event: key, subscriber_id: subscriber[:id], success: false }
+        report_error(key, e, subscriber[:id])
+      end
+    end
+  end
+
+  def report_error(key, error, subscriber_id)
+    if @error_handlers.empty?
+      # якщо on_error не задано - просто попереджаємо в stderr
+      who = subscriber_id ? "підписнику ##{subscriber_id}" : 'middleware'
+      warn "Помилка в #{who} події #{key}: #{error.message}"
+    else
+      @error_handlers.each { |handler| handler.call(key, error, subscriber_id) }
+    end
+  end
+
+  def log_event(key, status)
+    @event_log << { event: key, status: status }
+    status
+  end
+
+  def count_events(status)
+    @event_log.count { |entry| entry[:status] == status }
+  end
+end
+```
+
+#### Демонстрація (`homework/lab09/main.rb`)
+
+```ruby
+# Лабораторна робота 9: система обробки подій EventBus
+# Block, Proc, Lambda і Closure. Запуск: ruby main.rb
+
+require_relative 'lib/event_bus'
+
+def section(title)
+  puts
+  puts "=== #{title} ==="
+end
+
+bus = EventBus.new
+
+# ---------- 4. Обробник помилок (блок) ----------
+
+bus.on_error do |event, error, subscriber_id|
+  who = subscriber_id ? "підписник ##{subscriber_id}" : 'middleware'
+  puts "  [помилка] подія #{event}, #{who}: #{error.class}: #{error.message}"
+end
+
+# ---------- 2. Middleware: виконуються в порядку реєстрації ----------
+
+# 1) Логер: нічого не змінює, просто передає далі (Proc)
+logger = Proc.new do |payload, next_handler|
+  puts "  [middleware 1: логер] отримано #{payload.inspect}"
+  next_handler.call(payload)
+end
+
+# 2) Перевірка: зупиняє подію з позначкою test, далі не передає (Lambda)
+stop_tests = lambda do |payload, next_handler|
+  if payload[:test]
+    puts '  [middleware 2: перевірка] тестова подія - обробку зупинено'
+  else
+    next_handler.call(payload)
+  end
+end
+
+# 3) Доповнення: додає поле до payload. merge створює НОВИЙ хеш,
+#    тому дані, з якими викликали publish, не змінюються (Lambda)
+add_source = lambda do |payload, next_handler|
+  puts '  [middleware 3: доповнення] додаю source: "web"'
+  next_handler.call(payload.merge(source: 'web'))
+end
+
+bus.use(logger).use(stop_tests).use(add_source)
+
+# ---------- 3. Фільтри ----------
+
+# сума замовлення має бути додатною
+bus.add_filter(:order_created, ->(payload) { payload[:amount].is_a?(Integer) && payload[:amount] > 0 })
+
+# 5. замикання: не більше 2 реєстрацій за весь час роботи програми
+bus.add_filter(:user_registered, EventBus.create_rate_limiter(2))
+
+# ---------- 1. Підписники (блоки) ----------
+
+email_id = bus.subscribe(:order_created) do |order|
+  puts "  [підписник: email] лист для #{order[:customer]}: замовлення на #{order[:amount]} грн (#{order[:source]})"
+end
+
+bus.subscribe(:order_created) do |order|
+  # помилковий обробник: для дорогих замовлень звертається до неіснуючого ключа
+  raise KeyError, 'немає поля :warehouse' if order[:amount] > 1000
+
+  puts "  [підписник: склад] резервуємо товари для замовлення ##{order[:id]}"
+end
+
+bus.subscribe(:order_created) do |order|
+  puts "  [підписник: аналітика] записано замовлення ##{order[:id]}"
+end
+
+bus.subscribe('user_registered') do |user| # рядок і символ - та сама подія
+  puts "  [підписник: вітання] вітаємо, #{user[:name]}!"
+end
+
+# ---------- Публікації ----------
+
+def publish_and_show(bus, event, payload)
+  puts
+  puts "publish(#{event.inspect}, #{payload.inspect})"
+  status = bus.publish(event, payload)
+  puts "  -> результат: #{status}"
+end
+
+section 'Звичайне замовлення: middleware по черзі, потім усі підписники'
+order = { id: 1, customer: 'Anna', amount: 500 }.freeze
+publish_and_show(bus, :order_created, order)
+puts "Початковий payload не змінився: #{order.inspect}"
+
+section 'Помилка одного підписника не зупиняє інших'
+publish_and_show(bus, :order_created, { id: 2, customer: 'Ivan', amount: 2500 })
+
+section 'Фільтр: від\'ємна сума - подію відхилено'
+publish_and_show(bus, :order_created, { id: 3, customer: 'Oleg', amount: -10 })
+
+section 'Middleware зупиняє тестову подію'
+publish_and_show(bus, :order_created, { id: 4, customer: 'Test', amount: 100, test: true })
+
+section 'Rate limiter (замикання): не більше 2 реєстрацій'
+%w[Maria Petro Sofia].each do |name|
+  publish_and_show(bus, :user_registered, { name: name })
+end
+
+section 'Відписка: email-підписник більше не отримує подій'
+puts "unsubscribe(:order_created, #{email_id}) -> #{bus.unsubscribe(:order_created, email_id)}"
+puts "повторно -> #{bus.unsubscribe(:order_created, email_id)}"
+publish_and_show(bus, :order_created, { id: 5, customer: 'Olena', amount: 300 })
+
+section 'Подія без підписників'
+publish_and_show(bus, :payment_failed, { order_id: 5 })
+
+# ---------- 6. Статистика ----------
+
+section 'Статистика'
+stats = bus.stats
+puts "Опубліковано подій:        #{stats[:published]}"
+puts "Доставлено підписникам:    #{stats[:delivered]}"
+puts "Відхилено фільтрами:       #{stats[:rejected]}"
+puts "Зупинено middleware:       #{stats[:stopped]}"
+puts "Успішних викликів:         #{stats[:successful_calls]}"
+puts "Помилок:                   #{stats[:errors]}"
+puts "За подіями:                #{stats[:by_event].inspect}"
+
+# ---------- Неправильне використання ----------
+
+section 'Неправильне використання API'
+[
+  -> { bus.subscribe(:order_created) },
+  -> { bus.use('не proc') },
+  -> { bus.publish('', {}) },
+  -> { EventBus.create_rate_limiter(-1) }
+].each do |action|
+  action.call
+rescue ArgumentError => e
+  puts "ArgumentError: #{e.message}"
+end
+```
+
+### Приклад роботи
+
+```text
+
+=== Звичайне замовлення: middleware по черзі, потім усі підписники ===
+
+publish(:order_created, {id: 1, customer: "Anna", amount: 500})
+  [middleware 1: логер] отримано {id: 1, customer: "Anna", amount: 500}
+  [middleware 3: доповнення] додаю source: "web"
+  [підписник: email] лист для Anna: замовлення на 500 грн (web)
+  [підписник: склад] резервуємо товари для замовлення #1
+  [підписник: аналітика] записано замовлення #1
+  -> результат: delivered
+Початковий payload не змінився: {id: 1, customer: "Anna", amount: 500}
+
+=== Помилка одного підписника не зупиняє інших ===
+
+publish(:order_created, {id: 2, customer: "Ivan", amount: 2500})
+  [middleware 1: логер] отримано {id: 2, customer: "Ivan", amount: 2500}
+  [middleware 3: доповнення] додаю source: "web"
+  [підписник: email] лист для Ivan: замовлення на 2500 грн (web)
+  [помилка] подія order_created, підписник #2: KeyError: немає поля :warehouse
+  [підписник: аналітика] записано замовлення #2
+  -> результат: delivered
+
+=== Фільтр: від'ємна сума - подію відхилено ===
+
+publish(:order_created, {id: 3, customer: "Oleg", amount: -10})
+  -> результат: rejected
+
+=== Middleware зупиняє тестову подію ===
+
+publish(:order_created, {id: 4, customer: "Test", amount: 100, test: true})
+  [middleware 1: логер] отримано {id: 4, customer: "Test", amount: 100, test: true}
+  [middleware 2: перевірка] тестова подія - обробку зупинено
+  -> результат: stopped
+
+=== Rate limiter (замикання): не більше 2 реєстрацій ===
+
+publish(:user_registered, {name: "Maria"})
+  [middleware 1: логер] отримано {name: "Maria"}
+  [middleware 3: доповнення] додаю source: "web"
+  [підписник: вітання] вітаємо, Maria!
+  -> результат: delivered
+
+publish(:user_registered, {name: "Petro"})
+  [middleware 1: логер] отримано {name: "Petro"}
+  [middleware 3: доповнення] додаю source: "web"
+  [підписник: вітання] вітаємо, Petro!
+  -> результат: delivered
+
+publish(:user_registered, {name: "Sofia"})
+  -> результат: rejected
+
+=== Відписка: email-підписник більше не отримує подій ===
+unsubscribe(:order_created, 1) -> true
+повторно -> false
+
+publish(:order_created, {id: 5, customer: "Olena", amount: 300})
+  [middleware 1: логер] отримано {id: 5, customer: "Olena", amount: 300}
+  [middleware 3: доповнення] додаю source: "web"
+  [підписник: склад] резервуємо товари для замовлення #5
+  [підписник: аналітика] записано замовлення #5
+  -> результат: delivered
+
+=== Подія без підписників ===
+
+publish(:payment_failed, {order_id: 5})
+  [middleware 1: логер] отримано {order_id: 5}
+  [middleware 3: доповнення] додаю source: "web"
+  -> результат: delivered
+
+=== Статистика ===
+Опубліковано подій:        9
+Доставлено підписникам:    6
+Відхилено фільтрами:       2
+Зупинено middleware:       1
+Успішних викликів:         9
+Помилок:                   1
+За подіями:                {order_created: 5, user_registered: 3, payment_failed: 1}
+
+=== Неправильне використання API ===
+ArgumentError: subscribe потребує блок-обробник
+ArgumentError: middleware має бути Proc або Lambda
+ArgumentError: назва події має бути непорожнім рядком або символом (отримано: "")
+ArgumentError: limit має бути цілим числом >= 0 (отримано: -1)
+```
+
+### Запуск
+
+```bash
+cd homework/lab09
 ruby main.rb
 ```
 
